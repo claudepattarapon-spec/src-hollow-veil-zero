@@ -13,6 +13,7 @@ const suited=()=>pilot.S.mode==='suit',cutting=()=>pilot.S.mode==='deploying'||p
 function armed(){if(suited())return true;if(pilot.S.mode==='pilot')deploy();return false}
 function modeUI(){const m=pilot.S.mode;$('bDep').textContent={pilot:'DEPLOY',deploying:'ข้ามฉาก',suit:'STOW',stowing:'กำลังเก็บ'}[m];
   $('bDep').classList.toggle('ready',m==='pilot');$('bOD').setAttribute('aria-pressed',!!pilot.S.odT);
+  $('bFly').textContent=m==='pilot'?'JUMP':'FLY';$('bDash').textContent=m==='pilot'?'RUN':'DASH';
   document.body.classList.toggle('cut',cutting())}
 function deploy(){if(!running||P.down>0||cutting())return;
   if(!P.ground){A.deny();return}

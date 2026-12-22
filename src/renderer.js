@@ -7,8 +7,8 @@ const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-perfor
 let pr=Math.min(devicePixelRatio||1,1.75);
 renderer.setPixelRatio(pr);$('stage').appendChild(renderer.domElement);
 const scene=new T.Scene(),HOR=0x7f9db0;
-scene.fog=new T.FogExp2(HOR,.0052);
-const cam=new T.PerspectiveCamera(62,1,.3,900);
+scene.fog=new T.FogExp2(HOR,.0022);
+const cam=new T.PerspectiveCamera(62,1,.3,1800);
 scene.add(new T.HemisphereLight(0xc4dcea,0x1b3140,2.1));
 const sun=new T.DirectionalLight(0xfff0dc,3.1);sun.position.set(-60,70,-90);scene.add(sun);
 const fill=new T.DirectionalLight(0x9cc8e6,1.1);fill.position.set(50,30,80);scene.add(fill);

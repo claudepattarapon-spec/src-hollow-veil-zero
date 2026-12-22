@@ -27,7 +27,7 @@ function update(dt,c){
   if(S.mode=='suit'){S.flame=clamp(c.pw*.46,0,.85)}
   placePieces();
   // สีพลังงาน
-  col.glow.lerp(col.tmp.set(c.glow??(S.odT?SET.od:'#27c8ff')),1-Math.exp(-12*dt));
+  col.glow.lerp(col.tmp.set(c.glow??(S.odT?SET.od:SET.glow)),1-Math.exp(-12*dt));
   S.flash=damp(S.flash,0,5,dt);S.shake=damp(S.shake,0,4,dt);const pu=.5+.5*Math.sin(Tm*(S.odT?7:2.2));
   hot(U.glow.value,col.glow,1.0);hot(M.glow.color,col.glow,1.1+.2*pu+S.od*.35+S.flash*1.1);hot(M.lamp.color,col.glow,1.3+.2*pu);hot(M.brace.color,col.glow,1.5+.35*pu+S.charge*3.2);hot(bladeM.color,col.glow,1.9);bladeM.color.addScalar(.55);
   hot(haloM.color,col.glow,.9*S.od);skinM.emissive.copy(U.glow.value).multiplyScalar(.04+.2*S.od+.2*S.charge);

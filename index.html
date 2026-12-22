@@ -13,9 +13,9 @@
 
 <div id="start">
   <h1>Hollow Veil</h1>
-  <p id="intro">กด DEPLOY สวมเกราะ IS แล้วบินขึ้นสู้ โดรนจะเริ่มยิงเมื่อสวมเกราะ</p>
+  <p id="intro">เดินสำรวจสถาบันลอยฟ้า กด DEPLOY สวมเกราะ IS เพื่อบิน อยากสู้ให้ไปเรียก Hollow ที่ลานประลอง</p>
   <button id="go">กำลังโหลด…</button>
-  <p id="keys">WASD เดิน · Space บิน · Shift แดช · Q ล็อก · J ยิง · K ฟัน · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
+  <p id="keys">WASD เดิน · Space กระโดด/บิน · Shift วิ่ง/แดช · E โต้ตอบ · Q ล็อก · J ยิง · K ฟัน · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
 </div>
 
 <div class="hud" id="hurt"></div>
@@ -32,6 +32,11 @@
   <div id="mks"></div>
   <div class="hud" id="lock" hidden><svg viewBox="0 0 100 100" fill="none" stroke="#ff5a36" stroke-width="3"><path d="M2 26V2H26M74 2H98V26M98 74V98H74M26 98H2V74"/><path id="lockD" d="M50 14L86 50L50 86L14 50Z" stroke-width="1.5" stroke-opacity=".8"/></svg><div><i><b id="lkH"></b></i><span id="lkT"></span></div></div>
 </div>
+
+<div id="nav" hidden><div class="hud" id="compass"></div><div class="hud" id="zone" role="status"></div></div>
+<button id="bAct" hidden></button>
+<div id="dlg" hidden role="dialog"><p id="dlgText"></p><div id="dlgOpts"></div></div>
+<div id="panel" hidden role="dialog"><h2 id="panelTitle"></h2><div id="panelBody"></div></div>
 
 <div id="ctl" hidden>
   <div id="pad"><div id="nub"></div></div>

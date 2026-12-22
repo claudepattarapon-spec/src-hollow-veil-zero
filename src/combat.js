@@ -1,6 +1,6 @@
 // ล็อกเป้า ฟัน ยิง โดรน ความเสียหาย
 import {T} from './three.js';
-import {P,running,right,view,setSlow,shake,time} from './state.js';
+import {P,running,right,view,setSlow,shake,time,ui} from './state.js';
 import {$,_a,_b,_c,clamp,rnd,V,_d,_e} from './core.js';
 import {A} from './audio.js';
 import {cutting,armed,suited} from './suit.js';
@@ -10,14 +10,15 @@ import {burst,C,sprite,flash} from './fx.js';
 import {flashHurt,radio,flashHit} from './ui.js';
 import {hexHit} from './barrier.js';
 import {pilot} from './pilot/index.js';
-import {blocked} from './world.js';
+import {blocked} from './collision.js';
+import {ARENA,SAFE_R} from './layout.js';
 
 function taper(w,h,d,tx=1,tz=1,sz=0,sx=0){
   const g=new T.BoxGeometry(w,h,d),p=g.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)>0){p.setX(i,p.getX(i)*tx+sx);p.setZ(i,p.getZ(i)*tz+sz)}
   g.computeVertexNormals();return g;
 }
-const alive=()=>foes.filter(f=>f.hp>0);
+const alive=()=>foes.filter(f=>f.hp>0&&f.pos.distanceToSquared(P.pos)<220*220);
 const nearest=()=>alive().sort((a,b)=>a.pos.distanceToSquared(P.pos)-b.pos.distanceToSquared(P.pos))[0]||null;
 function setLock(f){P.lock=f;$('bLock').classList.toggle('act',!!f);if(f)A.lock()}
 function toggleLock(){if(!running||cutting())return;if(P.lock){setLock(null);A.unlock()}else setLock(nearest())}
@@ -50,23 +51,27 @@ for(let i=0;i<3;i++){
   const mk=document.createElementNS('http://www.w3.org/2000/svg','svg');mk.setAttribute('viewBox','-8 -8 16 16');mk.setAttribute('class','hud mk');mk.innerHTML='<path d="M-5 6L0 -7L5 6L0 3Z" fill="#ff5a36" stroke="#0b1a24"/>';$('mks').appendChild(mk);
   foes.push({g,ring,eye,eg,mk,i,pos:V(),vel:V(),hp:100,ph:i*2.1,dir:i%2?1:-1,cd:2+i*.9,dead:0,flash:0});
 }
-const spawn=f=>{const a=rnd(0,6.28);f.pos.set(P.pos.x+Math.sin(a)*85,rnd(25,42),P.pos.z+Math.cos(a)*85);f.vel.set(0,0,0);f.hp=100;f.cd=rnd(1.8,3.2);f.g.visible=true};
-foes.forEach((f,i)=>{f.pos.set([-24,4,30][i],[15,23,13][i],[20,34,14][i])});
+// บอทเกิดเมื่อสั่งจาก Arena Console เท่านั้น
+function spawnWave(){foes.forEach((f,i)=>{const a=i*2.1+rnd(0,1);f.pos.set(ARENA.x+Math.sin(a)*45,ARENA.y+rnd(22,36),ARENA.z+Math.cos(a)*45);f.vel.set(0,0,0);f.hp=100;f.cd=2+i*.9;f.g.visible=true})}
+function clearFoes(){for(const f of foes){f.hp=0;f.g.visible=false}for(const o of orbs){o.life=0;o.m.visible=false}setLock(null)}
+for(const f of foes){f.hp=0;f.g.visible=false}
 function damage(f,n,melee){
   if(f.hp<=0)return;f.hp-=n;f.flash=1;flashHit();if(!melee)A.hit();
-  if(f.hp<=0){f.dead=3.2;f.g.visible=false;P.kills++;A.boom();shake(.4);burst(f.pos,30,C.hot,48,2.6,.9);burst(f.pos,18,C.spark,55,1.5,.8,20);burst(f.pos,1,C.spark,2,7,.2);
+  if(f.hp<=0){f.g.visible=false;P.kills++;A.boom();shake(.4);burst(f.pos,30,C.hot,48,2.6,.9);burst(f.pos,18,C.spark,55,1.5,.8,20);burst(f.pos,1,C.spark,2,7,.2);
     if(P.lock===f)setLock(nearest())}
 }
 function stepFoe(f,dt){
-  if(f.hp<=0){f.dead-=dt;if(f.dead<=0)spawn(f);return}
+  if(f.hp<=0)return;
+  // สู้เฉพาะเมื่อผู้เล่นอยู่ในเขตลานประลอง ไม่งั้นลอยเฝ้ากลางสนาม
+  const engaged=Math.hypot(P.pos.x-ARENA.x,P.pos.z-ARENA.z)<ARENA.zone,cx=engaged?P.pos.x:ARENA.x,cy=engaged?P.pos.y:ARENA.y,cz=engaged?P.pos.z:ARENA.z;
   f.ph+=dt*.34*f.dir;const R=36+f.i*8+Math.sin(time*.4+f.i)*7;
-  _a.set(P.pos.x+Math.sin(f.ph+f.i*2.1)*R,Math.max(P.pos.y*.75+11+f.i*4+Math.sin(time*.9+f.i*2)*4,8),P.pos.z+Math.cos(f.ph+f.i*2.1)*R);
-  const r=Math.hypot(_a.x,_a.z);if(r>CFG.edge){_a.x*=CFG.edge/r;_a.z*=CFG.edge/r}
+  _a.set(cx+Math.sin(f.ph+f.i*2.1)*R,ARENA.y+Math.max((cy-ARENA.y)*.75+11+f.i*4+Math.sin(time*.9+f.i*2)*4,8),cz+Math.cos(f.ph+f.i*2.1)*R);
+  const ax=_a.x-ARENA.x,az=_a.z-ARENA.z,r=Math.hypot(ax,az),lim=ARENA.zone-20;if(r>lim){_a.x=ARENA.x+ax*lim/r;_a.z=ARENA.z+az*lim/r}
   _b.subVectors(_a,f.pos).multiplyScalar(.9);const l=_b.length();if(l>24)_b.multiplyScalar(24/l);
   f.vel.lerp(_b,1-Math.exp(-2.2*dt));f.pos.addScaledVector(f.vel,dt);
   f.g.position.copy(f.pos);_c.copy(P.pos);_c.y+=3;f.g.lookAt(_c);f.ring.rotation.z+=dt*(f.cd<.6?9:1.6);
   f.flash=Math.max(f.flash-dt*7,0);const ch=f.cd<.6?1-f.cd/.6:0;f.eg.scale.setScalar(3.2+ch*4+f.flash*5);f.eye.scale.setScalar(1+ch*.5);f.eye.material.color.setHex(f.flash>.3?0xffffff:0xff6a3d).multiplyScalar(2+ch*3);
-  if(P.down<=0&&running&&suited())f.cd-=dt;
+  if(P.down<=0&&running&&suited()&&engaged&&!ui.modal)f.cd-=dt;
   if(f.cd<=0){f.cd=rnd(2.2,3.5);const o=orbs.find(o=>o.life<=0);if(o){o.life=7;o.m.visible=true;o.m.position.copy(f.pos);const t=f.pos.distanceTo(_c)/CFG.orbSpd;_c.addScaledVector(P.vel,Math.min(t,.9)*.45);o.v.subVectors(_c,f.pos).normalize().multiplyScalar(CFG.orbSpd);A.orb()}}
 }
 const orbG=new T.SphereGeometry(.6,10,8),orbMt=hdr(0xffd0b0,2.6,{fog:false});
@@ -93,9 +98,9 @@ function stepShots(dt){
     p.addScaledVector(b.v,dt);if(!hit&&blocked(p)){burst(p,5,C.ice,14,1.2,.3);hit=true}
     if(hit)b.life=0;if(b.life<=0)b.m.visible=false}
   for(const o of orbs){if(o.life<=0){o.m.visible=false;continue}
-    o.life-=dt;const p=o.m.position;p.addScaledVector(o.v,dt);o.m.children[1].scale.setScalar(5+Math.sin(time*22)*.7);
+    o.life-=dt;const p=o.m.position;p.addScaledVector(o.v,dt);if(Math.hypot(p.x,p.z)<SAFE_R)o.life=0;o.m.children[1].scale.setScalar(5+Math.sin(time*22)*.7);
     _a.set(P.pos.x,clamp(p.y,P.pos.y+.8,P.pos.y+5),P.pos.z);
     if(p.distanceToSquared(_a)<3.4){if(P.inv<=0){hurt(CFG.orbDmg,p);o.life=0}}else if(blocked(p)){burst(p,7,C.hot,12,1.6,.35);o.life=0}}
 }
 
-export {orbs,beams,cycle,toggleLock,slash,strike,fire,foes,nearest,stepFoe,stepShots,arcM,arc,hurt,setLock};
+export {spawnWave,clearFoes,orbs,beams,cycle,toggleLock,slash,strike,fire,foes,nearest,stepFoe,stepShots,arcM,arc,hurt,setLock};

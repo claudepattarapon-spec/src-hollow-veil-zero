@@ -27,7 +27,7 @@ function hud(dt){
   for(const f of foes){const s=project(f.pos);f.mk.style.display=f.hp>0&&(s.off||f!==P.lock)?'':'none';f.mk.style.transform=`translate(${s.x}px,${s.off?s.y:Math.max(s.y-34,20)}px) rotate(${s.off?s.a:Math.PI}rad)`}
   const L=$('lock');L.hidden=!P.lock;if(P.lock){const s=project(P.lock.pos),d=P.lock.pos.distanceTo(P.pos),z=clamp(2300/d,46,130)*(1+hitT*.12);L.style.transform=`translate(${s.x}px,${s.y}px)`;L.style.width=L.style.height=z+'px';L.style.margin=-z/2+'px';$('lockD').setAttribute('transform',`rotate(${time*50%360} 50 50)`);$('lkH').style.transform=`scaleX(${Math.max(P.lock.hp,0)/100})`;txt('lkT',Math.round(d)+' m')}
   const near=P.lock||nearest();$('bSlash').classList.toggle('near',suited()&&!!near&&P.hot<=0&&near.pos.distanceTo(_a.copy(P.pos).setY(P.pos.y+3))<CFG.slashRange);
-  for(const b of['bFly','bDash'])$(b).classList.toggle('off',P.hot>0||P.down>0||!suited());
+  for(const b of['bFly','bDash'])$(b).classList.toggle('off',P.hot>0||P.down>0);
   for(const b of['bFire','bSlash'])$(b).classList.toggle('off',!suited());
   if(rT>0){rT-=dt;const n=Math.floor((rD-rT)*26);txt('say',rTxt.slice(0,n));let p='M4 22';for(let i=1;i<=12;i++)p+=`L${4+i*3} ${(22+rnd(-1,1)*(n<rTxt.length+6?15:3)).toFixed(1)}`;$('wave').firstElementChild.setAttribute('d',p);if(rT<=0)$('radio').classList.remove('on')}
 }

@@ -1,6 +1,7 @@
 // ลูปหลักและเริ่มเกม
 import './renderer.js';
 import './world.js';
+import './academy.js';
 import './pilot/index.js';
 import './suit.js';
 import './fx.js';
@@ -12,6 +13,9 @@ import './player.js';
 import './camera.js';
 import './ui.js';
 import './post.js';
+import './compass.js';
+import './themes.js';
+import './interact.js';
 import {setSize,W,H,slowT,setSlow,addTime,time,P,running,view,inp,setRunning} from './state.js';
 import {renderer,cam,pr,uT,setPr} from './renderer.js';
 import {uH,stepParts,flash,ribs,jets} from './fx.js';
@@ -21,7 +25,12 @@ import {stepPlayer,pose} from './player.js';
 import {foes,stepFoe,stepShots,arcM,arc,orbs,hurt,setLock} from './combat.js';
 import {stepHex} from './barrier.js';
 import {stepCam,cutCam,stepFx,camT} from './camera.js';
-import {seaPos,sky} from './world.js';
+import {seaPos,sky,tintSky,stepWorld} from './world.js';
+import {stepAcademy} from './academy.js';
+import {stepCompass} from './compass.js';
+import {stepInteract,use,points} from './interact.js';
+import {spawnWave,clearFoes} from './combat.js';
+import {ground} from './collision.js';
 import {A} from './audio.js';
 import {clamp,$} from './core.js';
 import {hud,txt} from './ui.js';
@@ -38,9 +47,9 @@ function step(rt){
   if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepHex(dt)}
   pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepParts(dt);stepLines(rt);stepFx(rt);
   flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);arcM.opacity=Math.max(arcM.opacity-rt*4.2,0);arc.visible=arcM.opacity>0;arc.scale.addScalar(rt*2);
-  seaPos.value.copy(P.pos);sky.position.copy(cam.position);
+  seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
-  cam.updateMatrixWorld();stepBlur(rt);if(running)hud(rt);
+  cam.updateMatrixWorld();stepBlur(rt);if(running){hud(rt);stepCompass(rt)}
 }
 let last=0,fa=16,slow=0,fpsT=0;
 function loop(t){
@@ -49,13 +58,13 @@ function loop(t){
   fa+=(ms-fa)*.05;slow=fa>23?slow+ms:0;if(slow>3000&&pr<=.75&&$('blm').checked){$('blm').checked=false;slow=0;fa=16}if(slow>2000&&pr>.75){setPr(Math.max(pr*.82,.75));renderer.setPixelRatio(pr);resize();slow=0;fa=16} // ลดความละเอียดเองเมื่อเครื่องไม่ไหว
   fpsT-=ms;if(fpsT<0&&!$('tune').hidden){fpsT=400;txt('fps',Math.round(1000/fa)+' fps · ความละเอียด ×'+pr.toFixed(2))}
 }
-const game=window.game={pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
+const game=window.game={spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
 
 /* ===== เริ่มเกม ===== */
 $('go').textContent='แตะเพื่อเริ่ม';
 $('start').addEventListener('click',()=>{
-  if(running)return;A.wake();setRunning(true);$('start').hidden=true;for(const i of['hud','ctl','tb','modes'])$(i).hidden=false;
-  view.yaw=0;view.pitch=-.05;camT.copy(P.pos);P.yaw=0;
+  if(running)return;A.wake();setRunning(true);$('start').hidden=true;for(const i of['hud','ctl','tb','modes','nav'])$(i).hidden=false;
+  view.yaw=0;view.pitch=-.05;$('bFly').textContent='JUMP';$('bDash').textContent='RUN';camT.copy(P.pos);P.yaw=0;
   if(matchMedia('(pointer:coarse)').matches){try{const p=document.documentElement.requestFullscreen?.();p?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}}
   setTimeout(()=>A.ready(),120);
 });

@@ -4,7 +4,7 @@ import {cam} from './renderer.js';
 import {pilot} from './pilot/index.js';
 import {W,H,view,running,time,P,right,inp,keys} from './state.js';
 import {cutting} from './suit.js';
-import {ground} from './world.js';
+import {ground,solidAt} from './collision.js';
 import {tune} from './config.js';
 
 /* กล้องคัตซีน: ผสมจากกล้องเกมที่ stepCam คำนวณไว้ */
@@ -25,7 +25,9 @@ function stepCam(dt,rt){
   const cp=Math.cos(view.pitch),dir=_a.set(Math.sin(view.yaw)*cp,Math.sin(view.pitch),Math.cos(view.yaw)*cp);right(_b);
   camT.x=damp(camT.x,P.pos.x,16,rt);camT.y=damp(camT.y,P.pos.y,11,rt);camT.z=damp(camT.z,P.pos.z,16,rt);
   cam.position.copy(camT).addScaledVector(dir,-view.dist).addScaledVector(_b,H>W?1.2:3.4);cam.position.y+=H>W?7:6.6;
-  cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+1.1);
+  // กล้องไม่ทะลุตึก: ไล่จากตัวผู้เล่นออกไป เจอของแข็งก็หยุดก่อน
+  _c.copy(camT);_c.y+=4;for(let i=1;i<=24;i++){_b.lerpVectors(_c,cam.position,i/24);if(solidAt(_b)){cam.position.lerpVectors(_c,cam.position,Math.max(i-1.5,2)/24);break}}
+  cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,cam.position.y)+1.1);
   view.shake=Math.max(view.shake-rt*2.2,0);const s=view.shake*view.shake*1.6;cam.position.x+=rnd(-s,s);cam.position.y+=rnd(-s,s);
   _c.copy(cam.position).add(dir);cam.lookAt(_c);cam.rotateZ(clamp(P.lx,-1.4,1.4)*.028);
   // Dynamic FOV: มุมกว้างขึ้นตามความเร็ว ยืดออกเร็ว หุบกลับช้า

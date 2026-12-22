@@ -1,10 +1,11 @@
 // สถานะกลางที่หลายโมดูลใช้ร่วมกัน
 import {V,calm} from './core.js';
 
-const inp={jx:0,jy:0,fly:false,fire:false,look:[0,0]},keys={};
+const ui={modal:false};
+const inp={jx:0,jy:0,run:false,fly:false,fire:false,look:[0,0]},keys={};
 let running=false,W=1,H=1;
 /* ===== สถานะผู้เล่น ===== */
-const P={pos:V(0,0,-26),vel:V(),yaw:0,en:100,sh:100,hot:0,ground:true,flying:false,flyT:0,dashT:0,dashCd:0,dashDir:V(),spent:9,fireT:0,aimT:0,slashT:0,slashCd:0,lunge:null,strikeT:0,lastHit:9,down:0,lock:null,kills:0,alarmT:0,warned:false,inv:0,lx:0,lz:0};
+const P={pos:V(0,0,-30),vel:V(),yaw:0,en:100,sh:100,hot:0,ground:true,flying:false,flyT:0,dashT:0,dashCd:0,dashDir:V(),spent:9,fireT:0,aimT:0,slashT:0,slashCd:0,lunge:null,strikeT:0,lastHit:9,down:0,lock:null,kills:0,alarmT:0,warned:false,inv:0,lx:0,lz:0};
 const view={yaw:0,pitch:-.1,shake:0,fov:0,dist:13};
 let slowT=0,time=0;
 const fwd=(o,y=view.yaw)=>o.set(Math.sin(y),0,Math.cos(y)),right=(o,y=view.yaw)=>o.set(-Math.cos(y),0,Math.sin(y));
@@ -14,4 +15,4 @@ export const setSize=(w,h)=>{W=w;H=h};
 export const addTime=dt=>{time+=dt};
 export const setSlow=v=>{slowT=v};
 
-export {running,P,view,shake,inp,W,H,keys,right,time,fwd,slowT};
+export {ui,running,P,view,shake,inp,W,H,keys,right,time,fwd,slowT};

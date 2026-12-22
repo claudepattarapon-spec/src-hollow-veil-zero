@@ -37,7 +37,7 @@ function target(c){
   const suit=S.mode=='suit',p=POSE[suit&&(S.odT)?'over':suit?'hero':'idle'];for(let i=0;i<tg.length;i++)tg[i]=p[i];
   rate=10;
   if(!suit){ // เดินเท้า
-    gait+=c.dt*(4+mv*7);const k=clamp(mv*1.6);
+    gait+=c.dt*(4+mv*7)*(c.run?1.6:1);const k=clamp(mv*1.6);
     for(const[i,f]of[[4,1],[6,-1]]){const s=Math.sin(gait)*f,q=Math.max(0,Math.cos(gait)*f);dirA(i,.03*f,-1,.55*s,k);dirA(i+1,.02*f,-1,.55*s-.8*q,k)}
     dirA(0,.16,-1,-.45*Math.sin(gait),k);dirA(1,.1,-1,-.45*Math.sin(gait)+.35,k);dirA(2,-.16,-1,.45*Math.sin(gait),k);dirA(3,-.1,-1,.45*Math.sin(gait)+.35,k);
     return rate}

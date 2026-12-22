@@ -12,7 +12,7 @@ const S={mode:'pilot',t:0,od:0,odT:0,ex:0,exT:0,wing:0,blade:0,flame:0,hover:0,c
 const SFX=new Proxy({},{get:(_,k)=>(...a)=>A.sfx[k](...a)}),hooks={};
 const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b,hot=(o,c,k)=>o.copy(c).multiplyScalar(k/Math.max(.12,lum(c)));
 const col={glow:new THREE.Color('#27c8ff'),tmp:new THREE.Color()};
-const SET={main:'#e4eaf2',sub:'#12151b',trim:'#2f7de8',od:'#ff7a1c'};
+const SET={main:'#e4eaf2',sub:'#12151b',trim:'#2f7de8',glow:'#27c8ff',od:'#ff7a1c'};
 for(const k of['main','sub','trim'])M[k].color.set(SET[k]);
 /* สะท้อนสภาพแวดล้อมเฉพาะตัวนักบิน */
 {const e=new THREE.Scene(),b=(c,i,p,s)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i)}));m.position.set(...p);e.add(m)};e.background=new THREE.Color('#22384a');
