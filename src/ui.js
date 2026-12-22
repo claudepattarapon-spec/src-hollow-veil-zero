@@ -32,7 +32,7 @@ function hud(dt){
   if(rT>0){rT-=dt;const n=Math.floor((rD-rT)*26);txt('say',rTxt.slice(0,n));let p='M4 22';for(let i=1;i<=12;i++)p+=`L${4+i*3} ${(22+rnd(-1,1)*(n<rTxt.length+6?15:3)).toFixed(1)}`;$('wave').firstElementChild.setAttribute('d',p);if(rT<=0)$('radio').classList.remove('on')}
 }
 /* ===== เมนู Tuning ===== */
-const fmt=(t,v)=>t.k==='en'?'×'+v.toFixed(1):String(v);
+const fmt=(t,v)=>['en','vfov','mblur'].includes(t.k)?'×'+v.toFixed(1):String(v);
 $('sl').innerHTML=TUNE.map(t=>`<label><span>${t.n}<output id="o-${t.k}"></output></span><input type="range" id="t-${t.k}" min="${t.min}" max="${t.max}" step="${t.step}"></label>`).join('');
 const show=()=>{for(const t of TUNE){$('t-'+t.k).value=tune[t.k];$('o-'+t.k).textContent=fmt(t,tune[t.k])}};show();
 const keep=()=>{try{localStorage.setItem('hv-tune',JSON.stringify(tune))}catch{}};

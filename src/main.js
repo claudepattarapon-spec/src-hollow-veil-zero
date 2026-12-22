@@ -15,7 +15,7 @@ import './post.js';
 import {setSize,W,H,slowT,setSlow,addTime,time,P,running,view,inp,setRunning} from './state.js';
 import {renderer,cam,pr,uT,setPr} from './renderer.js';
 import {uH,stepParts,flash,ribs,jets} from './fx.js';
-import {sizeFx,stepLines,draw} from './post.js';
+import {sizeFx,stepLines,stepBlur,draw} from './post.js';
 import {cutting,pressDeploy,pressOD} from './suit.js';
 import {stepPlayer,pose} from './player.js';
 import {foes,stepFoe,stepShots,arcM,arc,orbs,hurt,setLock} from './combat.js';
@@ -40,7 +40,7 @@ function step(rt){
   flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);arcM.opacity=Math.max(arcM.opacity-rt*4.2,0);arc.visible=arcM.opacity>0;arc.scale.addScalar(rt*2);
   seaPos.value.copy(P.pos);sky.position.copy(cam.position);
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
-  cam.updateMatrixWorld();if(running)hud(rt);
+  cam.updateMatrixWorld();stepBlur(rt);if(running)hud(rt);
 }
 let last=0,fa=16,slow=0,fpsT=0;
 function loop(t){

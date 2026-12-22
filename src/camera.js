@@ -1,10 +1,11 @@
-// กล้องเกมและคัตซีน (จุดต่อเติม: Dynamic FOV)
+// กล้องเกมและคัตซีน + Dynamic FOV
 import {V,calm,rnd,$,_a,clamp,angD,damp,_b,_c} from './core.js';
 import {cam} from './renderer.js';
 import {pilot} from './pilot/index.js';
 import {W,H,view,running,time,P,right,inp,keys} from './state.js';
 import {cutting} from './suit.js';
 import {ground} from './world.js';
+import {tune} from './config.js';
 
 /* กล้องคัตซีน: ผสมจากกล้องเกมที่ stepCam คำนวณไว้ */
 const csP=V(),csT=V();
@@ -27,7 +28,9 @@ function stepCam(dt,rt){
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+1.1);
   view.shake=Math.max(view.shake-rt*2.2,0);const s=view.shake*view.shake*1.6;cam.position.x+=rnd(-s,s);cam.position.y+=rnd(-s,s);
   _c.copy(cam.position).add(dir);cam.lookAt(_c);cam.rotateZ(clamp(P.lx,-1.4,1.4)*.028);
-  cam.fov=(H>W?76:60)+view.fov+Math.min(hs*.05,5);cam.updateProjectionMatrix();
+  // Dynamic FOV: มุมกว้างขึ้นตามความเร็ว ยืดออกเร็ว หุบกลับช้า
+  const wt=calm?0:(clamp((hs-25)/85,0,1)*14+(P.dashT>0||P.lunge?4:0))*tune.vfov;view.warp=damp(view.warp||0,wt,wt>(view.warp||0)?10:4,rt);
+  cam.fov=Math.min((H>W?76:60)+view.fov+Math.min(hs*.05,5)+view.warp*(H>W?.7:1),105);cam.updateProjectionMatrix();
 }
 const camT=P.pos.clone();
 
