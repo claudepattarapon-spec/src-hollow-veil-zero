@@ -146,7 +146,7 @@ function quat(X,Z){X=X.clone().normalize();Z=Z.clone().addScaledVector(X,-Z.dot(
 const mq=(q,s)=>s>0?q:new THREE.Quaternion(q.x,-q.y,-q.z,q.w);
 /* el=มุมเงย sw=มุมลู่หลัง (องศา) ของแฉกซ้าย */
 const podQ=(el,sw,tw=0)=>{el*=PI/180;sw*=PI/180;return quat(V(Math.cos(el)*Math.cos(sw),Math.sin(el),-Math.cos(el)*Math.sin(sw)),V(Math.sin(tw),0,Math.cos(tw)))};
-const WING={fold:[[-72,30],[-80,55],[-86,70]],open:[[47,14],[3,16],[-62,20]],swift:[[27,52],[-6,56],[-42,58]],wide:[[60,4],[10,2],[-46,6]]};
+const WING={fold:[[-72,30],[-80,55],[-86,70]],open:[[47,14],[3,16],[-62,20]],swift:[[40,34],[2,38],[-46,40]],wide:[[60,4],[10,2],[-46,6]]};
 for(const s of[1,-1])for(let i=0;i<3;i++){
  const g=POD[i](),q={};for(const k in g)if(g[k].length)q[k]=g[k].map(x=>{strip(x);return s>0?x:mir(x)});
  const p=piece('wing'+(s>0?'L':'R')+i,mount.chest,q,{at:[s*HUB[0],HUB[1],HUB[2]-[.0,.012,.024][i]],ex:[0,0,0],t:5.55+i*.10,spin:0,anc:[s*.2,0,0]});
@@ -164,8 +164,14 @@ const auraG=xf(new THREE.CylinderGeometry(.026,.034,1.26,18,12,true),[.72,0,0],[
 blade.add(new THREE.Mesh(auraG,auraM));
 
 /* เปลวไอพ่น */
-const flameM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uG:U.glow,uT:U.time,uI:{value:0}},vertexShader:'varying vec2 u;varying vec3 n,v;void main(){u=vec2(uv.x,1.-uv.y);vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
- fragmentShader:`varying vec2 u;varying vec3 n,v;uniform vec3 uG;uniform float uT,uI;${NOISE}void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.4);float k=n3(vec3(u.x*9.,u.y*5.-uT*13.,uT));float a=pow(max(0.,1.-u.y),1.7)*f*(.45+.9*k);gl_FragColor=vec4(mix(uG,vec3(1.8),pow(max(0.,1.-u.y),6.)*.6)*a*uI,1.);}`});
+// พลาสมา: กรวย noise ไหลเร็ว มีแกนขาวและปล้องคลื่นกระแทก (shock diamond) ชัดขึ้นตอนบูสต์
+const flameM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uG:U.glow,uT:U.time,uI:{value:0},uJ:{value:0}},
+ vertexShader:'varying vec2 u;varying vec3 n,v;uniform float uT,uJ;void main(){u=vec2(uv.x,1.-uv.y);vec3 p=position;float w=u.y*u.y;p.xz*=1.+.35*uJ*u.y*(1.-u.y)*2.;p.x+=sin(uT*31.+u.y*9.)*.0016*w*(1.+uJ);p.z+=cos(uT*27.+u.y*8.)*.0016*w*(1.+uJ);vec4 m=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
+ fragmentShader:`varying vec2 u;varying vec3 n,v;uniform vec3 uG;uniform float uT,uI,uJ;${NOISE}void main(){float y=max(0.,1.-u.y),f=pow(abs(dot(normalize(n),normalize(v))),1.3);
+  float k=n3(vec3(u.x*9.,u.y*(5.+uJ*4.)-uT*15.,uT))*.65+n3(vec3(u.x*21.,u.y*13.-uT*28.,uT*2.))*.35;
+  float d=pow(.5+.5*cos(u.y*26.-uT*2.),6.)*smoothstep(.0,.1,u.y)*y*min(uJ,1.2);
+  float a=pow(y,1.5)*f*(.4+1.05*k),core=pow(y,4.)*pow(f,3.);
+  gl_FragColor=vec4((uG*(a*1.25+d*1.3)+mix(uG,vec3(1.),.75)*(core*2.2+d*f*.9))*uI,1.);}`});
 const flames=[],fG=new THREE.CylinderGeometry(.024,.003,1,16,10,true).translate(0,-.5,0);
 function flame(par,p,rx,l,w=1){const m=new THREE.Mesh(fG,flameM);m.position.set(...p);m.rotation.x=rx;m.l=l;m.w=w;m.frustumCulled=false;par.add(m);flames.push(m)}
 for(const n of['L','R'])for(const x of JETX)flame(P['jet'+n].g,[(n=='L'?1:-1)*.014+x,-.352,-.168],.34,.46,1.25);

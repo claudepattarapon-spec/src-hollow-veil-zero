@@ -80,6 +80,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #tune .ck input{width:22px;height:22px;accent-color:var(--hot);margin:0}
 #tune .row{display:flex;gap:8px;margin-top:6px}
 #tune .row button{flex:1;min-height:44px;background:#28485a}
+#tune #gfx{margin:0 0 10px}
+#gfx button[aria-pressed=true]{background:var(--en);color:var(--deep);font-weight:700}
 #fps{margin:8px 0 0;font-weight:400;font-size:13px;color:var(--veil)}
 
 #compass{left:50%;top:max(4px,env(safe-area-inset-top));transform:translateX(-50%);width:min(94vw,560px);height:54px;background:linear-gradient(90deg,#0b1a2400,#0b1a2499 15%,#0b1a2499 85%,#0b1a2400);overflow:hidden}

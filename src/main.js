@@ -12,7 +12,7 @@ import './barrier.js';
 import './player.js';
 import './camera.js';
 import './ui.js';
-import './post.js';
+import './postfx.js';
 import './compass.js';
 import './themes.js';
 import './interact.js';
@@ -20,7 +20,9 @@ import './act1.js';
 import {setSize,W,H,slowT,setSlow,addTime,time,P,running,view,inp,setRunning} from './state.js';
 import {renderer,cam,pr,uT,setPr} from './renderer.js';
 import {uH,stepParts,flash,ribs,jets} from './fx.js';
-import {sizeFx,stepLines,stepBlur,draw} from './post.js';
+import {sizeFx,stepPost,draw,build,FX} from './postfx.js';
+import {stepShadow,resetShadow,stepEnv} from './light.js';
+import {q,gfxMode,setGfx} from './gfx.js';
 import {cutting,pressDeploy,pressOD} from './suit.js';
 import {stepPlayer,pose} from './player.js';
 import {foes,stepFoe,stepShots,arcM,arc,orbs,hurt,setLock} from './combat.js';
@@ -47,20 +49,24 @@ function step(rt){
   let dt=rt;if(slowT>0){setSlow(slowT-rt);dt=rt*.08}addTime(dt);uT.value=time;
   const cs=cutting();
   if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepHex(dt)}
-  pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepParts(dt);stepLines(rt);stepFx(rt);
+  pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepParts(dt);stepFx(rt);
   flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);arcM.opacity=Math.max(arcM.opacity-rt*4.2,0);arc.visible=arcM.opacity>0;arc.scale.addScalar(rt*2);
   seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
-  cam.updateMatrixWorld();stepBlur(rt);if(running){hud(rt);stepCompass(rt);stepAct1(rt)}
+  cam.updateMatrixWorld();stepPost(rt);stepShadow();stepEnv();if(running){hud(rt);stepCompass(rt);stepAct1(rt)}
 }
 let last=0,fa=16,slow=0,fpsT=0;
 function loop(t){
   requestAnimationFrame(loop);if(game.pause)return;const ms=Math.min(t-last,200);last=t;if(document.hidden||ms<=0)return;
   step(Math.min(ms/1000,.045));draw();
-  fa+=(ms-fa)*.05;slow=fa>23?slow+ms:0;if(slow>3000&&pr<=.75&&$('blm').checked){$('blm').checked=false;slow=0;fa=16}if(slow>2000&&pr>.75){setPr(Math.max(pr*.82,.75));renderer.setPixelRatio(pr);resize();slow=0;fa=16} // ลดความละเอียดเองเมื่อเครื่องไม่ไหว
+  fa+=(ms-fa)*.05;slow=fa>26?slow+ms:0;if(slow>4000&&pr>1){setPr(Math.max(pr*.85,1));renderer.setPixelRatio(pr);resize();slow=0;fa=16} // กันเครื่องร้อนจนกระตุก: ลดความละเอียดทีละขั้น ไม่ต่ำกว่า 1
   fpsT-=ms;if(fpsT<0&&!$('tune').hidden){fpsT=400;txt('fps',Math.round(1000/fa)+' fps · ความละเอียด ×'+pr.toFixed(2))}
 }
-const game=window.game={act1,RINGS,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
+/* ===== โหมดกราฟิก ===== */
+const gfxUI=()=>{for(const b of $('gfx').children)b.setAttribute('aria-pressed',b.dataset.g===gfxMode())};
+function applyGfx(m){setGfx(m);gfxUI();setPr(Math.min(devicePixelRatio||1,q().pr));renderer.setPixelRatio(pr);build();resetShadow();resize()}
+for(const b of $('gfx').children)b.addEventListener('click',()=>{if(b.dataset.g!==gfxMode())applyGfx(b.dataset.g)});gfxUI();
+const game=window.game={FX,applyGfx,act1,RINGS,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
 
 /* ===== เริ่มเกม ===== */
 $('go').textContent='แตะเพื่อเริ่ม';

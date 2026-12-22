@@ -1,13 +1,13 @@
 // เกาะสถาบันลอยฟ้า: พื้นเกาะ หอคอย ตึก ต้นไม้ สะพาน ซุ้มโค้ง โรงเก็บหุ่น รันเวย์
 import {T} from './three.js';
-import {scene,mat,hdr,uT,renderer} from './renderer.js';
+import {scene,mat,hdr,uT} from './renderer.js';
 import {addBox,addCyl} from './collision.js';
 import {ISLAND} from './layout.js';
 import {later,flush,inst,mx,beam,BOX,archFrame,archPane,light,mark} from './decor.js';
 
 let seed=20261;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
 const M={grass:mat(0x4d7a4a,.95,0),rock:mat(0x6b6256,.95,0),stone:mat(0x8b949e,.8,.05),white:mat(0xaab4c0,.55,.15),gold:mat(0xd2a84e,.35,.7),
-  dark:mat(0x2b3946,.7,.2),glass:hdr(0x7fd4ff,1.7),lamp:hdr(0xffcf85,2.1),
+  dark:mat(0x2b3946,.7,.2),glass:hdr(0x4fc2ff,1.45),lamp:hdr(0xffb860,1.6),
   // กระจกซุ้ม: ไล่เฉดฟ้า มีลายตะกั่วทแยงและแสงวิ่งขึ้นช้าๆ
   pane:light(`vec2 q=vec2(lp.x+lp.z,lp.y),g=abs(fract(vec2(q.x+q.y*.5,q.x-q.y*.5)*.8)-.5);float ln=smoothstep(.40,.47,max(g.x,g.y)),v=h1(floor(vec2(q.x+q.y*.5,q.x-q.y*.5)*.8+.5));
     c=mix(vec3(.05,.24,.46),vec3(.22,.72,1.05),.25+.5*v+.25*sin(q.y*.35-t*.8));c=mix(c,v>.86?vec3(1.3,.85,.35):c,.8);c=mix(c,vec3(.02,.05,.09),ln);`,{},{blending:T.NormalBlending,transparent:false,depthWrite:true}),white2:mat(0xc3ccd6,.5,.15)};
@@ -91,15 +91,16 @@ const winMat=c=>{const m=mat(c,.6,.1);m.onBeforeCompile=s=>{s.uniforms.uT=uT;
    float w=step(.22,f.x)*step(f.x,.78)*step(.28,f.y)*step(f.y,.74),n=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);
    float slab=smoothstep(.1,.04,abs(f.y-.03)),fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
    diffuseColor.rgb*=mix(1.,.28,w)*(1.+slab*.35);                     // กระจกเข้ม + แนวคานชั้น
-   totalEmissiveRadiance+=w*mix(vec3(.02,.06,.11)+vec3(.16,.32,.45)*fr,n>.86?vec3(1.6,1.05,.5):vec3(.3,.78,1.15),step(.62,n));}`)};
-  m.customProgramCacheKey=()=>'win';return m};
+   totalEmissiveRadiance+=w*mix(vec3(.02,.06,.11)+vec3(.16,.32,.45)*fr,n>.86?vec3(1.6,1.05,.5):vec3(.3,.78,1.15),step(.62,n));
+   roughnessFactor=mix(roughnessFactor,.06,w);metalnessFactor=mix(metalnessFactor,.75,w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.55,.66),w*.8);}`)}; // กระจกสะท้อน environment
+  m.envMapIntensity=1.1;m.customProgramCacheKey=()=>'win';return m};
 const bld=[];
 {const free=(x,z,w)=>Math.hypot(x,z)<R-10-w&&!(Math.hypot(x,z+14)<42+w)&&!(Math.hypot(x,z-34)<24+w)&&!(x>30-w&&z>-58-w&&z<-12+w)
     &&!(Math.abs(x)<9+w)&&!(Math.abs(x)<58&&z>46-w&&z<92+w)&&!(x<-25&&Math.abs(z+14)<8+w)&&!TERR.some(t=>Math.hypot(x-t[0],z-t[1])<t[2]+w+8)&&!bld.some(b=>Math.abs(x-b.x)<w+b.w/2+4&&Math.abs(z-b.z)<w+b.d/2+4);
   for(const[tx,tz,tr,th]of TERR)for(const[dx,dz]of[[-7,6],[8,-5]])bld.push({x:tx+dx,z:tz+dz,y:th,w:rr(8,11),d:rr(8,11),h:rr(9,20)});
   for(let i=0;i<900&&bld.length<36;i++){const a=rr(0,6.283),r=rr(45,R-16),x=Math.sin(a)*r,z=Math.cos(a)*r,w=rr(9,16),d=rr(9,14);
     if(free(x,z,Math.max(w,d)/2))bld.push({x,z,y:0,w,d,h:rr(8,28)})}
-  const g=new T.BoxGeometry(1,1,1),body=new T.InstancedMesh(g,winMat(0xb6c0cc),bld.length),roof=new T.InstancedMesh(g,M.dark,bld.length),trim=new T.InstancedMesh(g,M.gold,bld.length),o=new T.Object3D();
+  const g=new T.BoxGeometry(1,1,1),body=new T.InstancedMesh(g,winMat(0xa2adba),bld.length),roof=new T.InstancedMesh(g,M.dark,bld.length),trim=new T.InstancedMesh(g,M.gold,bld.length),o=new T.Object3D();
   bld.forEach((b,i)=>{const put=(m,y,w,h,d)=>{o.position.set(b.x,y,b.z);o.scale.set(w,h,d);o.updateMatrix();m.setMatrixAt(i,o.matrix)};
     put(body,b.y+b.h/2,b.w,b.h,b.d);put(trim,b.y+b.h+.25,b.w+.5,.5,b.d+.5);put(roof,b.y+b.h+.75,b.w-1.2,.5,b.d-1.2);
     addBox(b.x-b.w/2,b.x+b.w/2,b.y,b.y+b.h+1,b.z-b.d/2,b.z+b.d/2)});
@@ -197,18 +198,8 @@ const GX=[86,102,118,134],fr=[],gl=[];for(const x of GX){fr.push(mx(x,-1,-35,Mat
 inst(archFrame(9.8,5,.7,1),M.white2,fr);const gate=inst(archFrame(9.05,5,.22,.5),new T.MeshBasicMaterial(),gl,GX.map(()=>new T.Color()));
 flush();
 
-/* ===== เงาแดดของเกาะ: เรนเดอร์ shadow map ครั้งเดียว เพราะฉากนิ่ง ===== */
-let baked=false;
-function bakeShadow(){baked=true;
-  scene.traverse(q=>{if(!q.userData.world)q.castShadow=q.receiveShadow=false}); // ตัวนักบินขยับได้ ไม่ร่วมในเงานิ่ง
-  const sun=scene.children.find(q=>q.isDirectionalLight&&q.intensity>2),c=sun.shadow.camera;sun.position.multiplyScalar(2.4);
-  c.left=c.bottom=-138;c.right=c.top=138;c.near=20;c.far=560;sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.35;sun.shadow.bias=-.0006;sun.castShadow=true;
-  // จอสัมผัสใช้ชนิด 1 ครั้งต่อพิกเซล เพื่อเฟรมเรต
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=matchMedia('(pointer:coarse)').matches?T.BasicShadowMap:T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true}
-
 const gc=new T.Color();
 function stepAcademy(t){
-  if(!baked)bakeShadow();
   const at=x=>.12+((((x-70)/COMET-t*BEAT)%1+1)%1)**5*3; // หัวขบวนไฟวิ่งออกไปทางขอบเกาะ
   for(let i=0;i<runN;i++){const x=72+(i>>1)*6.6,k=at(x),w=Math.min(Math.max((x-130)/44,0),1);run.setColorAt(i,rc.setRGB(k*(1-.55*w),k*(.6+.28*w),k*(.22+.78*w)))}run.instanceColor.needsUpdate=true;
   GX.forEach((x,i)=>{const k=.25+at(x)*.8;gate.setColorAt(i,gc.setRGB(.35*k,.8*k,k))});gate.instanceColor.needsUpdate=true;

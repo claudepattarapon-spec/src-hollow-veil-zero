@@ -1,17 +1,18 @@
 // renderer, ฉาก, กล้อง, แสง, วัสดุกลาง
 import {T} from './three.js';
 import {$} from './core.js';
+import {q} from './gfx.js';
 
 /* ===== ฉาก ===== */
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-let pr=Math.min(devicePixelRatio||1,1.75);
+let pr=Math.min(devicePixelRatio||1,q().pr);
 renderer.setPixelRatio(pr);$('stage').appendChild(renderer.domElement);
 const scene=new T.Scene(),HOR=0x7f9db0;
 scene.fog=new T.FogExp2(HOR,.0022);
 const cam=new T.PerspectiveCamera(62,1,.3,1800);
-scene.add(new T.HemisphereLight(0xc4dcea,0x1b3140,2.1));
-const sun=new T.DirectionalLight(0xfff0dc,3.1);sun.position.set(-60,70,-90);scene.add(sun);
-const fill=new T.DirectionalLight(0x9cc8e6,1.1);fill.position.set(50,30,80);scene.add(fill);
+scene.add(new T.HemisphereLight(0xc4dcea,0x23404e,.42));
+const sun=new T.DirectionalLight(0xffe6c4,2.15);sun.position.set(-60,58,-90);scene.add(sun);
+const fill=new T.DirectionalLight(0x9cc8e6,.22);fill.position.set(50,30,80);scene.add(fill);
 
 const raw=h=>new T.Color().setHex(h,T.LinearSRGBColorSpace);
 const uT={value:0};
@@ -26,4 +27,4 @@ const glow=(c,o=1)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,
 const hdr=(c,k,o={})=>{const m=new T.MeshBasicMaterial({color:c,...o});m.color.multiplyScalar(k);return m}; // สีสว่างเกิน 1 = เรืองใน Bloom
 export const setPr=v=>{pr=v};
 
-export {raw,HOR,LIN,scene,uT,NOISE,mat,hdr,renderer,cam,glow,pr};
+export {sun,raw,HOR,LIN,scene,uT,NOISE,mat,hdr,renderer,cam,glow,pr};

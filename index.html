@@ -53,6 +53,7 @@
 
 <button id="tb" aria-label="เมนู Tuning" aria-expanded="false" aria-controls="tune" hidden><svg viewBox="0 0 22 22" stroke="#eef4f6" stroke-width="2" fill="#eef4f6"><path d="M2 5H20M2 11H20M2 17H20"/><circle cx="14" cy="5" r="2"/><circle cx="7" cy="11" r="2"/><circle cx="16" cy="17" r="2"/></svg></button>
 <div id="tune" hidden>
+  <div class="row" id="gfx" role="group" aria-label="โหมดกราฟิก"><button data-g="ultra">ULTRA</button><button data-g="high">HIGH</button></div>
   <div id="sl"></div>
   <label class="ck"><input type="checkbox" id="auto">ยิงอัตโนมัติเมื่อล็อกเป้า</label>
   <label class="ck"><input type="checkbox" id="blm" checked>Bloom</label>
@@ -61,7 +62,11 @@
   <p id="fps"></p>
 </div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script>
+// importmap เดียวสำหรับ three และ addons ให้เวอร์ชันตรงกันเสมอ; boot.js ตั้ง hv-cdn=unpkg เมื่อ jsDelivr ล่ม
+{let c='https://cdn.jsdelivr.net/npm/three@0.160.0/';try{if(sessionStorage.getItem('hv-cdn')==='unpkg')c='https://unpkg.com/three@0.160.0/'}catch{}
+const m=document.createElement('script');m.type='importmap';m.textContent=JSON.stringify({imports:{'three':c+'build/three.module.js','three/addons/':c+'examples/jsm/'}});document.currentScript.after(m)}
+</script>
 <script>if(location.protocol==='file:'){document.getElementById('go').textContent='เปิดผ่านเว็บเซิร์ฟเวอร์';document.getElementById('intro').textContent='เปิดจากไฟล์ตรงๆ ไม่ได้ ใช้ GitHub Pages หรือรัน python3 -m http.server'}</script>
 <script type="module" src="src/boot.js"></script>
 </body>

@@ -3,7 +3,7 @@ import {P,running,inp,keys,fwd,right,view,shake,time,ui} from './state.js';
 import {tune,CFG} from './config.js';
 import {armed,suited} from './suit.js';
 import {A} from './audio.js';
-import {puff,C,energy,halo,ribs,jets,shadow} from './fx.js';
+import {sonicBoom,puff,C,energy,halo,ribs,jets,shadow} from './fx.js';
 import {rnd,clamp,_a,_b,V,damp,$,angD,calm} from './core.js';
 import {T} from './three.js';
 import {strike,fire} from './combat.js';
@@ -20,7 +20,7 @@ const onFoot=()=>pilot.S.mode==='pilot';
 // ร่างนักบิน: ปุ่ม FLY = กระโดด
 function jump(){if(!P.ground)return;P.vel.y=Math.sqrt(2*tune.grav*CFG.jump);P.ground=false;A.jump()}
 function respawn(){P.pos.set(SPAWN.x,SPAWN.y,SPAWN.z);P.vel.set(0,0,0);P.ground=true;P.yaw=view.yaw=0;camT.copy(P.pos);for(const r of[...ribs,...jets])r.reset(P.pos);radio('ตกขอบเกาะแล้วนะ ระบบกู้ภัยพากลับลานกลาง ถ้าจะออกนอกเกาะให้สวมเกราะก่อน')}
-function flyPress(){if(!running||P.down>0)return;if(onFoot()){jump();return}if(!armed())return;if(P.hot>0){A.deny();return}P.flying=true;P.flyT=0;A.jump();for(let i=0;i<10;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+.4,P.pos.z+rnd(-1,1),rnd(-9,9),rnd(0,3),rnd(-9,9),C.spray,2.2,.5,.5)}
+function flyPress(){if(!running||P.down>0)return;if(onFoot()){jump();return}if(!armed())return;if(P.hot>0){A.deny();return}P.flying=true;P.flyT=0;A.jump();shake(.24);for(let i=0;i<10;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+.4,P.pos.z+rnd(-1,1),rnd(-9,9),rnd(0,3),rnd(-9,9),C.spray,2.2,.5,.5)}
 function wish(o){
   const x=clamp(inp.jx+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1),y=clamp(inp.jy+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1);
   fwd(_a);right(_b);o.set(0,0,0).addScaledVector(_a,y).addScaledVector(_b,x);const l=o.length();if(l>1)o.divideScalar(l);return Math.min(l,1);
@@ -28,8 +28,8 @@ function wish(o){
 function dash(){
   if(!running||P.down>0||P.dashCd>0||onFoot()||!armed())return;if(P.hot>0){A.deny();return}
   if(wish(P.dashDir)<.1)fwd(P.dashDir,P.lock?view.yaw:P.yaw);P.dashDir.normalize();
-  P.dashT=CFG.dashTime;P.dashCd=CFG.dashTime+.1;P.inv=.24;P.lunge=null;useEN(CFG.dashCost);A.dash();shake(.25);view.fov=11;
-  const c=C.pink;for(let i=0;i<16;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+rnd(1.5,5),P.pos.z+rnd(-1,1),-P.dashDir.x*rnd(10,40),rnd(-3,3),-P.dashDir.z*rnd(10,40),c,1.6,.45,.8);
+  P.dashT=CFG.dashTime;P.dashCd=CFG.dashTime+.1;P.inv=.24;P.lunge=null;useEN(CFG.dashCost);A.dash();shake(.38);view.fov=11;_a.copy(P.pos);_a.y+=3;sonicBoom(_a,P.dashDir);
+  const c=C.pink;for(let i=0;i<16;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+rnd(1.5,5),P.pos.z+rnd(-1,1),-P.dashDir.x*rnd(10,40),rnd(-3,3),-P.dashDir.z*rnd(10,40),c,1.1,.4,.4);
 }
 /* ===== อัปเดตผู้เล่น ===== */
 const W3=V(),tip=V(),st=new T.Color();
@@ -59,7 +59,7 @@ function stepPlayer(dt){
   const gy=ground(P.pos.x,P.pos.z,Math.max(py,P.pos.y)),was=P.ground,rising=P.flying||P.lunge||v.y>1;
   if(P.pos.y<=gy||(was&&!rising&&P.pos.y-gy<1.2)){
     if(!was)P.landT=v.y<-14?.5:.28;
-    if(!was&&v.y<-14){A.land();shake(Math.min(-v.y/110,.5));for(let i=0;i<14;i++){const a=i*.45;puff(P.pos.x,gy+.3,P.pos.z,Math.sin(a)*22,rnd(1,5),Math.cos(a)*22,C.spray,2.8,.55,.5)}}
+    if(!was&&v.y<-14){A.land();shake(Math.min(-v.y/85,.62));for(let i=0;i<14;i++){const a=i*.45;puff(P.pos.x,gy+.3,P.pos.z,Math.sin(a)*22,rnd(1,5),Math.cos(a)*22,C.spray,2.8,.55,.5)}}
     P.pos.y=gy;if(!P.flying)v.y=0;else v.y=Math.max(v.y,0);P.ground=!rising}else P.ground=false;
   if(P.hot<=0&&P.spent>.18)P.en=Math.min(P.en+(P.ground?CFG.groundRegen:CFG.airRegen)*dt,100);
   if(P.down<=0&&P.lastHit>CFG.regenDelay)P.sh=Math.min(P.sh+CFG.shieldRegen*dt,100);if(P.sh>45&&P.down<=0)P.warned=false;
@@ -97,19 +97,19 @@ function pose(dt){
   const pitch=f?Math.atan2(f.pos.y-P.pos.y-3.6,Math.hypot(f.pos.x-P.pos.x,f.pos.z-P.pos.z)):view.pitch;
   // บินเร็วไปข้างหน้า = คว่ำตัวเกือบขนานพื้น (ลดลงขณะเล็ง) · เบรก = เอนหลัง
   const cr=P.cr=damp(P.cr||0,suit&&P.down<=0?air*clamp((fw-20)/24,0,1)*(aim?.3:1)*(1-P.brake):0,6,dt),up=clamp(v.y/34,-1,1);
-  const leanX=suit?lz*(.26+air*.34)+cr*.52-up*(air*.18+cr*.42)-P.brake*air*.42+dn*.35*(1-air):hs/12*.08,leanZ=suit?-lx*(.3+air*.24+cr*.42)+roll:0;
+  const leanX=suit?lz*(.26+air*.28)+cr*.26-up*(air*.18+cr*.34)-P.brake*air*.42+dn*.35*(1-air):hs/12*.08,leanZ=suit?-lx*(.34+air*.30+cr*.62)+roll:0;
   pilot.update(dt,{cruise:cr,up,side:clamp(-lx,-1,1),brake:P.brake*air,take:suit&&P.flying&&P.flyT<.42?1-P.flyT/.42:0,land:clamp(P.landT/.4,0,1)*(1-air*.5),run:!suit&&inp.run,mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/.32:0,leanX,leanZ,pw:q,glow:glowHex});
   energy.copy(pilot.glow);R.updateMatrixWorld(true);
   halo.position.set(P.pos.x-sy*1.3,P.pos.y+3.6,P.pos.z-cy*1.3);halo.material.color.copy(energy);halo.scale.setScalar(4+q*4);halo.material.opacity=suit?.02+q*.07+pilot.S.od*.12:0;
   const col=D?raw3:P.flying?energy:C.ice;
-  ribs.forEach((r,i)=>{pilot.tips[i].getWorldPosition(tip);r.step(tip,D?.2:.12,!suit?0:D?1.6:pilot.S.odT?.7:hs>24&&P.hot<=0?.9:0,pilot.S.odT?energy:col,dt)});
-  jets.forEach((r,i)=>{pilot.jets[i].getWorldPosition(tip);r.step(tip,D?.42:.24,!suit?0:D?1.1:P.flying?.8:hs>30&&P.hot<=0?.4:0,energy,dt)});
+  ribs.forEach((r,i)=>{pilot.tips[i].getWorldPosition(tip);r.step(tip,D?.17:.11,!suit?0:D?1.5:pilot.S.odT?.7:hs>24&&P.hot<=0?1.3:0,pilot.S.odT?energy:col,dt)});
+  jets.forEach((r,i)=>{pilot.jets[i].getWorldPosition(tip);r.step(tip,D?.32:.22,!suit?0:D?1:P.flying?.8:hs>30&&P.hot<=0?.4:0,energy,dt)});
   // ละอองน้ำ / ไอพ่น
   effT-=dt;if(effT<0&&dt>0){effT=.022;
     if(P.ground&&hs>9){const wet=P.pos.y<CFG.sea+3;for(let i=0;i<(wet?3:1);i++)puff(P.pos.x+rnd(-.9,.9),P.pos.y+.2,P.pos.z+rnd(-.9,.9),-v.x*.2+rnd(-6,6),rnd(1,wet?9:3),-v.z*.2+rnd(-6,6),C.spray,wet?2.4:1.3,.5,wet?.6:.3,wet?14:0)}
     if(suit&&(P.flying||D)){pilot.jets[Math.random()<.5?0:1].getWorldPosition(tip);puff(tip.x,tip.y,tip.z,rnd(-2,2)-v.x*.1,-16,rnd(-2,2)-v.z*.1,energy,1.5,.35,.6)}
     if(P.hot>0||P.down>0)puff(P.pos.x+rnd(-.6,.6),P.pos.y+rnd(2,4.5),P.pos.z+rnd(-.6,.6),rnd(-5,5),rnd(2,7),rnd(-5,5),C.spark,.8,.4,1,16)}
-  const gy=ground(P.pos.x,P.pos.z,P.pos.y+.1),al=P.pos.y-gy;shadow.position.set(P.pos.x,gy+.12,P.pos.z);shadow.scale.setScalar((suit?1:.6)+al*.03);shadow.material.opacity=Math.max(.75-al*.013,.12);
+  const gy=ground(P.pos.x,P.pos.z,P.pos.y+.1),al=P.pos.y-gy;shadow.position.set(P.pos.x,gy+.12,P.pos.z);shadow.scale.setScalar((suit?1:.6)+al*.03);shadow.material.opacity=Math.max(.34-al*.012,.0);
 }
 const raw3=raw(0xff3f7c);
 

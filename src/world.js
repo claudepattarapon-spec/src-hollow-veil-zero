@@ -1,6 +1,7 @@
 // ฉากโลก: ท้องฟ้า มหาสมุทร ม่านหมอก ลานประลองลอยฟ้า ซากเสาโบราณ เส้นไฟนำทาง
 import {T} from './three.js';
-import {raw,HOR,LIN,scene,uT,NOISE,mat,hdr} from './renderer.js';
+import {raw,HOR,scene,uT,NOISE,mat,hdr,sun} from './renderer.js';
+import {uMarch} from './gfx.js';
 import {V,rnd,clamp} from './core.js';
 import {CFG} from './config.js';
 import {ARENA,RUINS,ISLAND} from './layout.js';
@@ -8,60 +9,117 @@ import {addCyl,ground,blocked} from './collision.js';
 import {inst,mx} from './decor.js';
 
 // k = ความมืดของ The Veil (0 = เหนือสถาบัน, 1 = กลางม่านหมอก), g = ทิศกลับไปหาสถาบัน
-const skyU={a:{value:raw(HOR)},b:{value:raw(0x1d3444)},s:{value:V(-60,34,-90).normalize()},k:{value:0},g:{value:V(0,0,1)},t:uT};
+const SUN=sun.position.clone().normalize();
+const skyU={a:{value:raw(HOR)},b:{value:raw(0x1d3444)},s:{value:SUN},k:{value:0},g:{value:V(0,0,1)},t:uT};
 const sky=new T.Mesh(new T.SphereGeometry(700,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,
   vertexShader:`varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.999999;}`,
-  fragmentShader:`precision highp float;${NOISE}varying vec3 d;uniform vec3 a,b,s,g;uniform float k,t;void main(){vec3 n=normalize(d);float h=clamp(n.y,0.,1.);vec3 c=mix(a,b,pow(h,.55));
-   float m=max(dot(n,s),0.);
-   if(h>.01){vec2 p=n.xz/(h+.16)*1.25+vec2(t*.006,t*.003);float w=ns(p)*.55+ns(p*2.3+4.)*.3+ns(p*5.1)*.15;
-   float cl=smoothstep(.47,.74,w)*smoothstep(.015,.2,h);                                        // เมฆ: ขาวสว่าง ↔ เงาดำม่วง
-   c=mix(c,mix(mix(vec3(.80,.88,.95),vec3(1.),smoothstep(.55,.8,w)),vec3(.10,.11,.20),k),cl*mix(.8,.55,k));}
-   c+=vec3(1.,.9,.76)*(smoothstep(.9985,.9992,m)*.55+pow(m,60.)*.28+pow(m,8.)*.14)*(1.-k*.85);
-   if(k>.01){c+=k*vec3(.42,.70,.95)*pow(max(dot(n,g),0.),10.)*.55*smoothstep(.75,0.,h);                   // แสงสถาบันเรืองอยู่ไกลๆ
-   c+=k*vec3(.30,.16,.55)*pow(ns(vec2(atan(n.x,n.z)*5.+t*.05,h*2.-t*.02)),3.)*smoothstep(.02,.25,h)*smoothstep(.8,.3,h);}  // ม่านแสงม่วงจาง
-   gl_FragColor=vec4(lin(c)+vec3(1.6,1.3,1.)*smoothstep(.9985,.9992,m)*(1.-k),1.);}`}));
+  fragmentShader:`precision highp float;${NOISE}varying vec3 d;uniform vec3 a,b,s,g;uniform float k,t;
+  float fb(vec2 p){return ns(p)*.5+ns(p*2.1+3.7)*.27+ns(p*4.3+9.1)*.15+ns(p*8.9)*.08;}
+  void main(){vec3 n=normalize(d);float h=clamp(n.y,0.,1.),m=max(dot(n,s),0.);
+   vec3 c=lin(mix(a,b,pow(h,.5)));c+=mix(vec3(.30,.26,.18),vec3(.02,.02,.07),k)*pow(1.-h,9.)*(.35+.65*pow(m,3.));     // ขอบฟ้าอุ่นฝั่งแดด
+   float disc=smoothstep(.99915,.99945,m),day=1.-k;
+   c+=vec3(1.,.84,.60)*(pow(m,420.)*1.5+pow(m,48.)*.34+pow(m,7.)*.13)*(1.-k*.85);                                         // รัศมีแสง
+   c+=vec3(.9,.95,1.)*exp(-pow((acos(min(m,1.))-.38)/.012,2.))*.05*day;                                                     // วงทรงกลด
+   if(h>.008){vec2 p=n.xz/(h+.14)*1.15+vec2(t*.007,t*.0035);float w=fb(p),w2=fb(p+normalize(s.xz)*.22/(h+.3));
+    float cl=smoothstep(.44,.66,w)*smoothstep(.01,.16,h),lit=clamp((w-w2)*3.2+.62,0.,1.);
+    vec3 cc=mix(mix(vec3(.34,.45,.62),vec3(.74,.73,.71),lit),mix(vec3(.010,.012,.035),vec3(.055,.06,.12),lit),k);
+    cc+=vec3(1.,.8,.55)*pow(m,10.)*(1.-smoothstep(.55,.75,w))*.8*day;                                                      // ขอบเมฆย้อนแสง
+    c=mix(c,cc,cl*mix(.92,.7,k));
+    float ci=smoothstep(.52,.8,ns(vec2(p.x*.7+p.y*.3,p.y*3.4)*1.6))*smoothstep(.12,.5,h);c+=vec3(.16,.18,.2)*ci*day*(1.-cl);disc*=1.-cl*.9;}
+   if(k>.01){c+=k*vec3(.16,.42,.80)*pow(max(dot(n,g),0.),10.)*.4*smoothstep(.75,0.,h);
+    c+=k*vec3(.09,.03,.26)*pow(ns(vec2(abs(atan(n.x,n.z))*5.+t*.05,h*2.-t*.02)),3.)*smoothstep(.02,.25,h)*smoothstep(.8,.3,h);}
+   gl_FragColor=vec4(c+vec3(14.,11.,7.5)*disc*day,1.);}`}));
 sky.renderOrder=9; // วาดหลังวัตถุทึบทั้งหมดที่ระยะไกลสุด: พิกเซลที่ถูกบังไม่ต้องคำนวณ
 sky.frustumCulled=false;scene.add(sky);
-// มหาสมุทร
-const seaPos={value:V()},fogC={value:raw(HOR)},veilC={value:raw(0x1c2740)}; // สีฐานของกำแพงหมอก
-const sea=new T.Mesh(new T.CircleGeometry(732,96),new T.ShaderMaterial({
-  uniforms:{t:uT,fogC,P:seaPos,L:{value:CFG.sea},V:veilC},
-  vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-  fragmentShader:`precision highp float;varying vec3 w;uniform float t,L;uniform vec3 fogC,P,V;${NOISE}
-  float hh(vec2 p){return ns(p*.09+t*.12)*1.6+ns(p*.23-vec2(t*.3,t*.16))*.7+ns(p*.7+vec2(t*.5,-t*.3))*.22;}
-  void main(){vec2 p=w.xz;float D=distance(w,cameraPosition),e=.35+D*.006,h=hh(p);
-   vec3 n=normalize(vec3(h-hh(p+vec2(e,0)),e*1.7,h-hh(p+vec2(0,e))));
-   vec3 v=normalize(cameraPosition-w);float f=pow(1.-max(dot(n,v),0.),4.);
-   float rr=length(p),dk=smoothstep(200.,470.,rr);
-   vec3 c=mix(mix(vec3(.03,.20,.30),vec3(.012,.030,.060),dk),mix(vec3(.42,.66,.82),vec3(.16,.20,.32),dk),f*.85); // ฟ้าครามรอบเกาะ → น้ำดำ
-   vec3 r=reflect(-v,n);c+=vec3(1.,.88,.72)*pow(max(dot(r,normalize(vec3(-60.,34.,-90.))),0.),90.)*.8*(1.-dk*.8);
-   c+=vec3(.16,.24,.28)*smoothstep(1.75,2.2,h)*.5;
-   float q=distance(p,P.xz);float near=smoothstep(7.,0.,P.y-L);c+=vec3(.45,.6,.66)*near*smoothstep(1.2,0.,abs(q-3.-ns(p+t*4.)*1.6))*.5;
-   c=mix(mix(fogC,c,exp(-D*D*.000006)),V,smoothstep(520.,690.,rr));gl_FragColor=vec4(lin(c),1.);}`}));
-sea.rotation.x=-Math.PI/2;sea.position.y=CFG.sea;sea.renderOrder=8;scene.add(sea);
-// ม่านหมอก The Veil
-for(const [R,o] of [[690,.7],[725,.95]]){
-  const m=new T.Mesh(new T.CylinderGeometry(R,R*.97,320,64,1,true),new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,
-    uniforms:{t:uT,o:{value:o}},
-    vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`precision highp float;varying vec3 p;uniform float t,o;${NOISE}
-    void main(){float h=(p.y+160.)/320.;vec2 q=vec2(p.x+p.z*.7,p.y*1.9)*.012;
-     float n=ns(q+vec2(t*.05,-t*.035))*.55+ns(q*2.3-vec2(t*.07,t*.05))*.3+ns(q*5.+t*.09)*.15;
-     float a=smoothstep(.92,.1,h+(n-.5)*.95)*o;
-     vec3 c=mix(vec3(.07,.10,.18),vec3(.30,.37,.55),n*n*1.7)+vec3(.12,.16,.22)*smoothstep(.3,.9,h);
-     float vein=pow(max(0.,1.-abs(ns(q*1.7+vec2(t*.03,t*.05))-.5)*9.),3.)*smoothstep(.62,.2,h);c+=vec3(.32,.20,.70)*vein*(.35+.3*sin(t*.6+p.x*.02)); // เส้นพลังงานม่วงในหมอก
-     gl_FragColor=vec4(lin(c),clamp(a*(.6+n*.6),0.,1.));}`}));
-  m.position.y=CFG.sea+150;m.renderOrder=R>700?-5:-4;scene.add(m);
+
+/* ===== มหาสมุทร: ตาข่ายวงแหวนตามกล้อง + คลื่น sine 6 ชั้น + FBM ละเอียด ===== */
+const seaPos={value:V()},fogC={value:raw(HOR)},veilC={value:raw(0x1c2740)};
+const WAVES=`uniform float t;
+  // คืน (ความสูง, d/dx, d/dz)
+  vec3 waves(vec2 p){vec3 r=vec3(0.);vec2 d;float k,w,a,q;
+   d=vec2(.80,.60);k=.050;a=.62;q=dot(d,p)*k+t*.72;r+=vec3(a*sin(q),a*k*d*cos(q));
+   d=vec2(-.45,.89);k=.083;a=.40;q=dot(d,p)*k+t*.93;r+=vec3(a*sin(q),a*k*d*cos(q));
+   d=vec2(.97,-.24);k=.142;a=.24;q=dot(d,p)*k+t*1.25+r.x*.8;r+=vec3(a*sin(q),a*k*d*cos(q));
+   d=vec2(-.71,-.70);k=.231;a=.15;q=dot(d,p)*k+t*1.6+r.x*.7;r+=vec3(a*sin(q),a*k*d*cos(q));
+   d=vec2(.31,.95);k=.41;a=.085;q=dot(d,p)*k+t*2.1;r+=vec3(a*sin(q),a*k*d*cos(q));
+   d=vec2(-.95,.31);k=.73;a=.045;q=dot(d,p)*k+t*2.8;r+=vec3(a*sin(q),a*k*d*cos(q));
+   return r;}
+`;
+const seaG=(()=>{const N=120,S=168,p=[],ix=[];for(let i=0;i<=N;i++){const r=i?1.2*Math.exp(i/N*7.15):0;for(let j=0;j<S;j++){const a=j/S*Math.PI*2;p.push(Math.cos(a)*r,0,Math.sin(a)*r)}}
+  for(let i=0;i<N;i++)for(let j=0;j<S;j++){const a=i*S+j,b=i*S+(j+1)%S;ix.push(a,b,a+S,b,b+S,a+S)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g})();
+const sea=new T.Mesh(seaG,new T.ShaderMaterial({side:T.DoubleSide,
+  uniforms:{t:uT,fogC,P:seaPos,L:{value:CFG.sea},V:veilC,a:skyU.a,b:skyU.b,s:skyU.s,k:skyU.k,R:{value:RUINS.map(([x,z,,r])=>new T.Vector3(x,z,r))}},
+  vertexShader:`${WAVES}uniform vec3 P;uniform float L;varying vec3 w;varying float wh;void main(){vec4 p=modelMatrix*vec4(position,1.);float D=length(position.xz);
+   float calmR=mix(1.,smoothstep(3.,26.,distance(p.xz,P.xz)),smoothstep(16.,4.,P.y-L));                                      // ผิวน้ำราบรอบเท้าผู้เล่น
+   wh=waves(p.xz).x*calmR;p.y+=wh*smoothstep(520.,80.,D);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`precision highp float;varying vec3 w;varying float wh;uniform float L,k;uniform vec3 fogC,P,V,a,b,s,R[${RUINS.length}];${NOISE}${WAVES}
+  float fb(vec2 p){return ns(p+vec2(t*.5,t*.22))*.55+ns(p*2.13-vec2(t*.42,-t*.6))*.3+ns(p*4.4+vec2(-t*.9,t*.5))*.15;}
+  void main(){vec2 p=w.xz;float rr=length(p);if(rr>735.)discard;
+   float D=distance(w,cameraPosition),near=smoothstep(260.,20.,D),dk=max(smoothstep(230.,480.,rr)*.6,k);
+   vec3 W=waves(p);vec2 g=W.yz;float e=.22+D*.004,f0=fb(p*.42);
+   g+=vec2(fb((p+vec2(e,0.))*.42)-f0,fb((p+vec2(0.,e))*.42)-f0)/e*mix(.25,.62,near);
+   vec3 n=normalize(vec3(-g.x,1.,-g.y));n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,650.,D)*.72));
+   vec3 v=normalize(cameraPosition-w);float nv=max(dot(n,v),0.),F=.02+.98*pow(1.-nv,5.);F=min(F,mix(.62,.86,near));
+   vec3 r=reflect(-v,n);r.y=abs(r.y);
+   vec3 sk=lin(mix(a,b,pow(r.y,.5)));float cl=smoothstep(.46,.72,ns(r.xz/(r.y+.2)*1.4+t*.01));sk=mix(sk,mix(vec3(.75,.78,.82),vec3(.03,.035,.07),k),cl*.5);
+   vec3 deep=mix(vec3(.004,.050,.095),vec3(.002,.006,.018),dk),sss=mix(vec3(.02,.30,.34),vec3(.02,.04,.12),dk);
+   float up=clamp(W.x*.55+.35,0.,1.);
+   vec3 c=deep+sss*up*(.16+.55*pow(max(dot(v.xz,-s.xz),0.),2.));                                                             // แสงลอดยอดคลื่น
+   c=mix(c,sk,F);
+   float rs=max(dot(r,s),0.),sunK=1.-dk*.9;                                                                                    // ทางแดด + ประกาย
+   c+=vec3(1.,.80,.52)*(pow(rs,900.)*12.*near+pow(rs,mix(60.,190.,near))*1.1+pow(rs,14.)*.10)*sunK;
+   float fo=ns(p*1.7+t*.4)*.6+ns(p*4.1-t*.7)*.4;
+   float foam=smoothstep(.62,1.25,W.x+fo*.5)*smoothstep(.45,.7,fo)*.55*near;
+   float sh=smoothstep(13.,0.,abs(rr-59.-sin(atan(p.y,p.x)*9.)*2.5))*smoothstep(.30,.62,fo+.14*sin(rr*.8-t*1.7));                 // ฟองรอบหินใต้เกาะ
+   for(int i=0;i<${RUINS.length};i++){float q=distance(p,R[i].xy)-R[i].z*1.08;sh=max(sh,smoothstep(9.,0.,abs(q))*smoothstep(.32,.62,fo+.16*sin(q*1.3-t*2.)));}
+   foam=max(foam,sh*.85);c=mix(c,mix(vec3(.78,.86,.88),vec3(.16,.19,.32),dk),foam);
+   float q=distance(p,P.xz),nr=smoothstep(7.,0.,P.y-L);c+=vec3(.35,.5,.55)*nr*smoothstep(1.2,0.,abs(q-3.-ns(p+t*4.)*1.6))*.8;
+   c=mix(mix(lin(fogC),c,exp(-D*D*.0000032)),lin(V),smoothstep(520.,690.,rr));gl_FragColor=vec4(c,1.);}`}));
+sea.position.y=CFG.sea;sea.renderOrder=8;sea.frustumCulled=false;scene.add(sea);
+
+/* ===== ม่านหมอก The Veil: เดินรังสีผ่านชั้นหมอกหลายชั้น ให้มีความลึกจริงเมื่อบินผ่าน ===== */
+{
+  const m=new T.Mesh(new T.CylinderGeometry(725,712,330,72,1,true),new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,uniforms:{t:uT,N:uMarch,K:skyU.k},
+    vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`precision highp float;varying vec3 w;uniform float t,K;uniform int N;${NOISE}
+    void main(){vec3 rd=normalize(cameraPosition-w);float stp=96./float(N),T=1.;vec3 C=vec3(0.);
+     for(int i=0;i<8;i++){if(i>=N||T<.03)break;vec3 p=w+rd*stp*(float(i)+.5);float h=(p.y+50.)/320.,an=abs(atan(p.x,p.z))*700.; // สมมาตร จึงไม่มีรอยต่อที่ ±π
+     
+      vec2 q=vec2(an,p.y*1.7)*.011+float(i)*.37;float n=ns(q+vec2(t*.045,-t*.03))*.6+ns(q*2.4-vec2(t*.07,t*.045))*.4;
+      float d=smoothstep(.86,.02,h+(n-.5)*1.05)*smoothstep(.0,.25,1.-float(i)/float(N)+.1);d=1.-exp(-d*stp*.05);
+      float vn=pow(max(0.,1.-abs(ns(q*1.6+vec2(t*.03,t*.05))-.5)*10.),3.)*smoothstep(.6,.15,h);
+      vec3 c=mix(vec3(.008,.014,.040),vec3(.10,.14,.27),n*n*1.5)+vec3(.05,.07,.12)*smoothstep(.25,.9,h)+vec3(.16,.07,.62)*vn*(.7+.5*sin(t*.6+an*.01));
+      C+=T*d*c;T*=1.-d;}
+     gl_FragColor=vec4(C/max(1.-T,.001),1.-T);}`}));
+  m.position.y=CFG.sea+150;m.renderOrder=-5;scene.add(m);
+}
+/* ===== ชั้นเมฆรอบเกาะ: impostor ปุยเมฆรับแสงแดด หมุนวนช้าๆ เว้นระดับเส้นทางบินไปลานประลอง ===== */
+{
+  let sd=88;const r2=()=>(sd=sd*16807%2147483647)/2147483647,rr=(x,y)=>x+(y-x)*r2(),L=[];
+  for(let i=0;i<44;i++){const lo=i%3,a=i*2.4+rr(-.3,.3),R=lo===0?rr(150,240):rr(230,520),y=lo===0?rr(-31,-14):lo===1?rr(-30,-8):rr(95,170),s=lo===2?rr(48,95):rr(30,62);L.push(mx(Math.sin(a)*R,y,Math.cos(a)*R,0,s,s*rr(.34,.5),s))}
+  const m=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:uT,s:skyU.s,k:skyU.k,a:skyU.a},
+    vertexShader:`varying vec2 p,ld;varying float id,fd;uniform float t;uniform vec3 s;void main(){p=position.xy;id=instanceMatrix[3].x*.13+instanceMatrix[3].z*.07;
+     float a=t*.0035,c=cos(a),z=sin(a);vec3 o=instanceMatrix[3].xyz;o.xz=mat2(c,z,-z,c)*o.xz;vec4 m=viewMatrix*vec4(o,1.);m.xy+=p*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+     ld=normalize((viewMatrix*vec4(s,0.)).xy+1e-4)*.22;fd=smoothstep(14.,70.,-m.z)*exp(-dot(m.xyz,m.xyz)*2.2e-6);gl_Position=projectionMatrix*m;}`,
+    fragmentShader:`precision highp float;varying vec2 p,ld;varying float id,fd;uniform float t,k;uniform vec3 a;${NOISE}
+     float fb(vec2 q){return ns(q)*.52+ns(q*2.2+5.)*.28+ns(q*4.7)*.14+ns(q*9.6)*.06;}
+     float den(vec2 q){float r=length(q*vec2(1.,q.y<0.?1.55:1.08));return 1.-r+(fb(q*vec2(2.6,1.7)+id+t*.012)-.5)*1.25;}
+     void main(){float d=den(p),al=smoothstep(.10,.62,d)*smoothstep(1.,.8,max(abs(p.x),abs(p.y)));if(al*fd<.004)discard;
+      float l=clamp(.60+(d-den(p+ld))*1.7+p.y*.22,0.,1.);
+      vec3 c=mix(mix(vec3(.36,.47,.63),vec3(.76,.74,.71),l),mix(vec3(.012,.015,.040),vec3(.07,.075,.15),l),k);c+=vec3(.35,.28,.18)*(1.-smoothstep(.1,.5,d))*l*(1.-k);
+      gl_FragColor=vec4(mix(lin(a),c,.35+.65*fd),al*.88*fd);}`}),L.length);
+  L.forEach((q,i)=>m.setMatrixAt(i,q));m.frustumCulled=false;m.renderOrder=-4;scene.add(m);
 }
 // ไล่เฉดสามช่วง: สถาบันสว่าง → ฟ้าหม่น (ลานประลอง) → The Veil มืด
-const MOOD=[[0x8fc3ee,0x1f63ad],[HOR,0x1d3444],[0x27324e,0x070b18]].map(([a,b])=>({a:raw(a),b:raw(b),f:new T.Color(a)})),DENS=[.0015,.0021,.0034];
+const MOOD=[[0x8cc0ea,0x1c5fb4],[0x86a3b6,0x213b4e],[0x2b3658,0x0a0f22]].map(([a,b])=>({a:raw(a),b:raw(b),f:new T.Color(a)})),DENS=[.0015,.0021,.0034];
 const lamps=scene.children.filter(q=>q.isLight).map(q=>[q,q.intensity]),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function tintSky(x,z){
   const d=Math.hypot(x,z),k=sm((d-170)/160),arena=1-sm((Math.hypot(x-ARENA.x,z-ARENA.z)-ARENA.zone)/110),v=sm((d-290)/150)*(1-arena);
   const mix3=(o,p)=>o.copy(MOOD[0][p]).lerp(MOOD[1][p],k).lerp(MOOD[2][p],v);
   mix3(skyU.a.value,'a');mix3(skyU.b.value,'b');mix3(scene.fog.color,'f');fogC.value.copy(skyU.a.value);
-  scene.fog.density=DENS[0]+(DENS[1]-DENS[0])*k+(DENS[2]-DENS[1])*v;skyU.k.value=v;skyU.g.value.set(-x,0,-z).normalize();
-  for(const[l,i]of lamps)l.intensity=i*(1-.45*v);
+  scene.fog.density=DENS[0]+(DENS[1]-DENS[0])*k+(DENS[2]-DENS[1])*v;skyU.k.value=v;skyU.k2=k*.5;sea.position.x=x;sea.position.z=z;skyU.g.value.set(-x,0,-z).normalize();
+  for(const[l,i]of lamps)l.intensity=i*(1-.5*v)*(1-.12*k);
 }
 
 let rune;
@@ -127,9 +185,10 @@ const pillars=[];
   inst(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:uT},vertexShader:'varying vec2 p,w;void main(){p=position.xy;vec4 q=instanceMatrix*vec4(position,1.);w=q.xz;gl_Position=projectionMatrix*modelViewMatrix*q;}',
     fragmentShader:`precision highp float;varying vec2 p,w;uniform float t;${NOISE}void main(){float n=ns(w*.05+t*.06)*.6+ns(w*.13-t*.09)*.4;gl_FragColor=vec4(lin(vec3(.36,.38,.62)),smoothstep(1.,.15,length(p))*smoothstep(.25,.8,n)*.5);}`}),mist);
   // ละอองแสง: วนลอยขึ้นรอบเสา (คำนวณใน GPU ทั้งหมด) + ละอองทองบางๆ ในสถาบัน
-  const N=RUINS.length*90+110,c0=new Float32Array(N*3),sA=new Float32Array(N*4),cA=new Float32Array(N*3);
-  for(let i=0;i<N;i++){const q=RUINS[i/90|0];if(q)c0.set([q[0],CFG.sea,q[1]],i*3);else c0.set([0,1,-14],i*3);
-    sA.set(q?[q[3]*rr(1.15,2.6),r2()*6.283,r2(),q[2]-CFG.sea+16]:[rr(8,95),r2()*6.283,r2(),26],i*4);cA.set(q?(r2()<.3?[.35,.95,1.3]:[.85,.55,1.7]):[1.1,.8,.4],i*3)}
+  const N=RUINS.length*140+520,c0=new Float32Array(N*3),sA=new Float32Array(N*4),cA=new Float32Array(N*3);
+  for(let i=0;i<N;i++){const q=RUINS[i/140|0],tw=!q&&i%4>0; // tw = ละอองพลังงานวนรอบหอคอย
+    if(q)c0.set([q[0],CFG.sea,q[1]],i*3);else c0.set(tw?[0,4,34]:[0,1,-14],i*3);
+    sA.set(q?[q[3]*rr(1.15,2.6),r2()*6.283,r2(),q[2]-CFG.sea+16]:tw?[rr(11,30),r2()*6.283,r2(),112]:[rr(8,95),r2()*6.283,r2(),26],i*4);cA.set(q?(r2()<.3?[.35,.95,1.3]:[.85,.55,1.7]):tw&&i%3?[.4,1.1,1.6]:[1.5,1.05,.45],i*3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(c0,3));g.setAttribute('s',new T.BufferAttribute(sA,4));g.setAttribute('col',new T.BufferAttribute(cA,3));
   const H={value:600},vp=new T.Vector2(),motes=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{t:uT,H},
     vertexShader:`attribute vec4 s;attribute vec3 col;varying vec4 c;uniform float t,H;void main(){float k=fract(s.z+t*(.012+.02*fract(s.y))),a=s.y+t*(.05+.08*s.z);
@@ -149,4 +208,4 @@ const gc=new T.Color();
 function stepWorld(t){for(let i=0;i<guideN;i++){const k=.25+Math.max(0,Math.sin(t*4-i*.6))**6*2.6;guide.setColorAt(i,gc.setRGB(.35*k,.8*k,k))}guide.instanceColor.needsUpdate=true;
   const p=.55+.45*Math.sin(t*.9);rune.color.setRGB(.55*p+.15,.4*p+.12,1.9*p+.3)}
 
-export {blocked,pillars,ground,seaPos,sky,tintSky,stepWorld};
+export {skyU,blocked,pillars,ground,seaPos,sky,tintSky,stepWorld};

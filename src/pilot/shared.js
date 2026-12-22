@@ -28,7 +28,7 @@ vWP=(modelMatrix*vec4(transformed,1.)).xyz;`);
 uniform vec3 uG,uRim,uC;uniform float uR,uT,uS;varying vec3 vWP,vB;${NOISE}${head}`).replace('#include <map_fragment>',`#include <map_fragment>
 ${body}`).replace('#include <dithering_fragment>',`#include <dithering_fragment>
 ${warm?`float lw=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=mix(gl_FragColor.rgb,lw*vec3(1.56,1.03,.80),${warm.toFixed(2)}*smoothstep(-.02,.06,diffuseColor.r-diffuseColor.b));`:''}
-${rim?`float fr=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);gl_FragColor.rgb+=uRim*fr*${rim.toFixed(2)};`:''}
+${rim?`float fr=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),3.);fr+=smoothstep(.62,.80,1.-abs(dot(normal,normalize(vViewPosition))))*.55*smoothstep(-.2,.6,normal.y+normal.x*.5);gl_FragColor.rgb+=uRim*fr*${rim.toFixed(2)};`:''}
 ${dis?`if(uR<50.){float dd=distance(vWP,uC)/uS+n3(vB*38.)*.3;if(dd>uR)discard;gl_FragColor.rgb+=uG*smoothstep(uR-.14,uR,dd)*2.;}`:''}`)};
   m.customProgramCacheKey=()=>m.type+rim+dis+warm+body+vbody;return m}
 

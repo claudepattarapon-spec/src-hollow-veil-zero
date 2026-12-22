@@ -2,7 +2,6 @@
 import {A} from '../audio.js';
 import {THREE,rig,U,ss,lerp,clamp,PI} from './shared.js';
 import {M,glove,pieces,brace,sword,P,hands,blade,flameM,flames} from './armor.js';
-import {renderer} from '../renderer.js';
 import {suitM,B} from './body.js';
 import {V} from '../core.js';
 import {flow,NF,sparks,flowU,boom,halo,hr} from './vfx.js';
@@ -14,11 +13,8 @@ const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b,hot=(o,c,k)=>o.copy(c).multiplyScalar
 const col={glow:new THREE.Color('#27c8ff'),tmp:new THREE.Color()};
 const SET={main:'#f4f6fa',sub:'#1b3896',trim:'#f5c418',glow:'#27c8ff',od:'#ff7a1c'};
 for(const k of['main','sub','trim'])M[k].color.set(SET[k]);
-/* สะท้อนสภาพแวดล้อมเฉพาะตัวนักบิน */
-{const e=new THREE.Scene(),b=(c,i,p,s)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i)}));m.position.set(...p);e.add(m)};e.background=new THREE.Color('#22384a');
- b('#dfefff',5,[0,6,2],[5,.1,3]);b('#bfe0ff',3,[-6,2,2],[.1,5,2]);b('#ffe6c8',3,[-4,3,-6],[2,4,.1]);b('#6fc8ff',3,[6,2,-3],[.1,5,1.5]);b('#3c5a6e',1,[0,-4,0],[14,.1,14]);
- const pm=new THREE.PMREMGenerator(renderer),env=pm.fromScene(e,.04).texture;pm.dispose();
- for(const m of[M.main,M.sub,M.trim,M.vane,M.gear,M.mech,M.band,suitM,glove]){m.envMap=env;m.envMapIntensity=.7}M.main.envMapIntensity=.55;suitM.envMapIntensity=.4}
+/* ผิวโลหะสะท้อน scene.environment (light.js) */
+for(const[m,k]of[[M.main,.95],[M.sub,1.5],[M.trim,1.7],[M.vane,1.7],[M.gear,1.1],[M.mech,1],[M.band,.9],[suitM,.45],[glove,.6]])m.envMapIntensity=k;
 let cutFired=new Set();const once=(k,t,f)=>{if(S.t>=t&&!cutFired.has(k)){cutFired.add(k);f()}};
 /* wp = พิกัดภายใน rig */
 const wp=(o,v=V())=>rig.worldToLocal(o.getWorldPosition(v));
@@ -49,11 +45,11 @@ function stowTick(){const t=S.t;S.pose=t<2.75?'raise':'idle';S.rate=3.2;S.wing=1
  if(t>=3.3){S.mode='pilot';S.t=0;S.charge=0;hooks.done?.()}}
 const qa=Q(),q0_=Q();
 function placePieces(){const e=S.ex;for(const p of pieces){const g=p.g;g.visible=p.fly>.0005;if(!g.visible)continue;const f=1-p.fly;g.position.copy(p.home).addScaledVector(p.ex,e*1.2).addScaledVector(p.from,Math.max(0,f));
-  if(p.wing){const w=S.wing,o=S.od,k=clamp(w*1.25-p.wing.i*.08);qa.copy(p.fold).slerp(p.open,k).slerp(p.swift,S.sw*k*(1-o*.6)).slerp(p.wide,Math.max(o*(1-S.sw*.35),S.flare||0));if(k>.99&&o<.99){const b=Math.sin(U.time.value*1.6+p.wing.i*.9)*.022;qa.multiply(q0_.set(0,0,Math.sin(b*p.wing.s),Math.cos(b)))}g.quaternion.copy(qa);const s=lerp(.25,1,p.fly)*lerp(.72,1,k)*(1+.06*o);g.scale.setScalar(s);v1.set(p.wing.s,0,0).applyQuaternion(qa);g.position.addScaledVector(v1,.03*o+e*.30);p.wing.e.scale.y=.001+.30*o*(1+.06*Math.sin(U.time.value*9+p.wing.i));p.wing.e.visible=o>.01}
+  if(p.wing){const w=S.wing,o=S.od,k=clamp(w*1.25-p.wing.i*.08);qa.copy(p.fold).slerp(p.open,k).slerp(p.swift,S.sw*k*(1-o*.6)).slerp(p.wide,Math.max(o*(1-S.sw*.35),S.flare||0));if(k>.99&&o<.99){const b=Math.sin(U.time.value*1.6+p.wing.i*.9)*(.022+.075*(S.idle||0))+Math.sin(U.time.value*23+p.wing.i*2.1)*.010*S.sw;qa.multiply(q0_.set(0,0,Math.sin(b*p.wing.s),Math.cos(b)))}g.quaternion.copy(qa);const s=lerp(.25,1,p.fly)*lerp(.72,1,k)*(1+.06*o);g.scale.setScalar(s);v1.set(p.wing.s,0,0).applyQuaternion(qa);g.position.addScaledVector(v1,.03*o+e*.30);p.wing.e.scale.y=.001+.30*o*(1+.06*Math.sin(U.time.value*9+p.wing.i));p.wing.e.visible=o>.01}
   else if(p==sword){g.scale.setScalar(Math.max(.01,p.fly))}
   else{g.rotation.set(f*p.spin,f*p.spin*1.6,f*p.spin*.7);g.scale.setScalar(lerp(.35,1,p.fly))}}
  const c=P.handL.fly;for(const n of['L','R']){const c=P['hand'+n].fly;for(const f of hands[n].fs){for(const m of[f.cl,f.c2]){m.visible=c>.6;m.scale.setScalar(Math.max(.01,ss(c,.6,1)))}}}
- blade.visible=S.blade>.01;blade.scale.set(Math.max(.01,S.blade),1,1);const fl=S.flame*(1+.5*S.od)*(1-.75*S.ex);flameM.uniforms.uI.value=clamp(fl,0,1.6);for(const f of flames){f.visible=fl>.02;f.scale.set(f.w*(.85+.25*S.od),f.l*fl*(1+.1*Math.sin(U.time.value*47+f.position.x*90)),f.w*(.85+.25*S.od))}
+ blade.visible=S.blade>.01;blade.scale.set(Math.max(.01,S.blade),1,1);const fl=S.flame*(1+.5*S.od)*(1-.75*S.ex);flameM.uniforms.uI.value=clamp(fl*(.7+.55*(S.jet||1)),0,3.2);flameM.uniforms.uJ.value=(S.jet||1)-1;for(const f of flames){f.visible=fl>.02;f.scale.set(f.w*(.85+.25*S.od),f.l*fl*(S.jet||1)*(1+.1*Math.sin(U.time.value*47+f.position.x*90)),f.w*(.85+.25*S.od))}
  halo.visible=S.od>.01;const hs=S.od*(1+.0*c);halo.scale.setScalar(Math.max(.01,lerp(.5,1,hs)));halo.position.z=-.48;hr.forEach((m,i)=>{m.rotation.z=U.time.value*[.7,-.35,.18][i];m.position.z=-i*.05});
 }
 
