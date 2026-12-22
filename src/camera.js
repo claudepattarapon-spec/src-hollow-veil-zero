@@ -1,0 +1,34 @@
+// กล้องเกมและคัตซีน (จุดต่อเติม: Dynamic FOV)
+import {V,calm,rnd,$,_a,clamp,angD,damp,_b,_c} from './core.js';
+import {cam} from './renderer.js';
+import {pilot} from './pilot/index.js';
+import {W,H,view,running,time,P,right,inp,keys} from './state.js';
+import {cutting} from './suit.js';
+import {ground} from './world.js';
+
+/* กล้องคัตซีน: ผสมจากกล้องเกมที่ stepCam คำนวณไว้ */
+const csP=V(),csT=V();
+function cutCam(){cam.updateMatrixWorld();csT.set(0,0,-12).applyMatrix4(cam.matrixWorld);csP.copy(cam.position);
+  const c=pilot.shot(csP,csT,W/H);cam.position.lerpVectors(csP,c.p,c.w);csT.lerp(c.t,c.w);cam.lookAt(csT);cam.fov=cam.fov+((H>W?46:38)-cam.fov)*c.w;cam.updateProjectionMatrix()}
+function stepFx(rt){const s=pilot.S;if(cutting()){view.shake=0;const k=s.shake*.06;if(!calm&&k>.001){cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k)}}
+  $('flash').style.opacity=(calm?0:s.flash*.34).toFixed(3);$('flash').style.background='#'+pilot.glow.getHexString()}
+
+/* ===== กล้อง ===== */
+function stepCam(dt,rt){
+  if(!running){view.yaw=Math.PI+.55+Math.sin(time*.12)*.35;view.pitch=.02;const y=view.yaw,d=H>W?12:9.5;cam.position.set(P.pos.x-Math.sin(y)*d,P.pos.y+2.6,P.pos.z-Math.cos(y)*d);right(_a);cam.lookAt(P.pos.x+_a.x*(H>W?0:-3),P.pos.y+(H>W?1.4:2.4),P.pos.z+_a.z*(H>W?0:-3));cam.fov=H>W?62:50;cam.updateProjectionMatrix();return}
+  if(P.lock){const f=P.lock.pos,dx=f.x-P.pos.x,dz=f.z-P.pos.z,h=Math.hypot(dx,dz),k=clamp(h/12,.05,1);
+    view.yaw+=angD(view.yaw,Math.atan2(dx,dz))*(1-Math.exp(-5*k*rt));view.pitch=damp(view.pitch,clamp(Math.atan2(f.y-P.pos.y-5,Math.max(h,8))*.8,-.75,.7),4,rt);inp.look[0]=inp.look[1]=0}
+  else{const s=.0062;view.yaw-=inp.look[0]*s;view.pitch=clamp(view.pitch-inp.look[1]*s*.8,-1.1,.85);inp.look[0]=inp.look[1]=0;
+    const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);view.yaw-=kx*2.4*rt;view.pitch=clamp(view.pitch+ky*1.6*rt,-1.1,.85)}
+  const hs=P.vel.length();view.dist=damp(view.dist,(H>W?16:12.5)+Math.min(hs*.05,4.5),5,rt);view.fov=damp(view.fov,0,5,rt);
+  const cp=Math.cos(view.pitch),dir=_a.set(Math.sin(view.yaw)*cp,Math.sin(view.pitch),Math.cos(view.yaw)*cp);right(_b);
+  camT.x=damp(camT.x,P.pos.x,16,rt);camT.y=damp(camT.y,P.pos.y,11,rt);camT.z=damp(camT.z,P.pos.z,16,rt);
+  cam.position.copy(camT).addScaledVector(dir,-view.dist).addScaledVector(_b,H>W?1.2:3.4);cam.position.y+=H>W?7:6.6;
+  cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+1.1);
+  view.shake=Math.max(view.shake-rt*2.2,0);const s=view.shake*view.shake*1.6;cam.position.x+=rnd(-s,s);cam.position.y+=rnd(-s,s);
+  _c.copy(cam.position).add(dir);cam.lookAt(_c);cam.rotateZ(clamp(P.lx,-1.4,1.4)*.028);
+  cam.fov=(H>W?76:60)+view.fov+Math.min(hs*.05,5);cam.updateProjectionMatrix();
+}
+const camT=P.pos.clone();
+
+export {stepCam,cutCam,stepFx,camT};

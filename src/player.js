@@ -1,0 +1,99 @@
+// การเคลื่อนที่และท่าทางผู้เล่น
+import {P,running,inp,keys,fwd,right,view,shake,time} from './state.js';
+import {tune,CFG} from './config.js';
+import {armed,suited} from './suit.js';
+import {A} from './audio.js';
+import {puff,C,energy,halo,ribs,jets,shadow} from './fx.js';
+import {rnd,clamp,_a,_b,V,damp,$,angD} from './core.js';
+import {T} from './three.js';
+import {strike,fire} from './combat.js';
+import {pillars,ground} from './world.js';
+import {pilot} from './pilot/index.js';
+import {raw} from './renderer.js';
+
+function useEN(n){P.en-=n*tune.en;P.spent=0;if(P.en<=0&&tune.en>0){P.en=0;P.hot=CFG.overheat;P.alarmT=0;P.flying=false;P.dashT=Math.min(P.dashT,.12)}}
+function flyPress(){if(!running||P.down>0||!armed())return;if(P.hot>0){A.deny();return}P.flying=true;P.flyT=0;A.jump();for(let i=0;i<10;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+.4,P.pos.z+rnd(-1,1),rnd(-9,9),rnd(0,3),rnd(-9,9),C.spray,2.2,.5,.5)}
+function wish(o){
+  const x=clamp(inp.jx+(keys.KeyD?1:0)-(keys.KeyA?1:0),-1,1),y=clamp(inp.jy+(keys.KeyW?1:0)-(keys.KeyS?1:0),-1,1);
+  fwd(_a);right(_b);o.set(0,0,0).addScaledVector(_a,y).addScaledVector(_b,x);const l=o.length();if(l>1)o.divideScalar(l);return Math.min(l,1);
+}
+function dash(){
+  if(!running||P.down>0||P.dashCd>0||!armed())return;if(P.hot>0){A.deny();return}
+  if(wish(P.dashDir)<.1)fwd(P.dashDir,P.lock?view.yaw:P.yaw);P.dashDir.normalize();
+  P.dashT=CFG.dashTime;P.dashCd=CFG.dashTime+.1;P.inv=.24;P.lunge=null;useEN(CFG.dashCost);A.dash();shake(.25);view.fov=11;
+  const c=C.pink;for(let i=0;i<16;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+rnd(1.5,5),P.pos.z+rnd(-1,1),-P.dashDir.x*rnd(10,40),rnd(-3,3),-P.dashDir.z*rnd(10,40),c,1.6,.45,.8);
+}
+/* ===== อัปเดตผู้เล่น ===== */
+const W3=V(),tip=V(),st=new T.Color();
+function stepPlayer(dt){
+  P.dashCd-=dt;P.slashCd-=dt;P.fireT-=dt;P.aimT-=dt;P.inv-=dt;P.strikeT-=dt;P.lastHit+=dt;P.spent+=dt;
+  if(P.down>0){P.down-=dt;if(P.down<=0){P.sh=100;P.en=100;P.hot=0;P.inv=1.5;P.warned=false;A.ready()}}
+  if(P.hot>0){P.hot-=dt;P.alarmT-=dt;if(P.alarmT<=0&&P.down<=0){P.alarmT=.5;A.alarm()}P.en=(1-Math.max(P.hot,0)/CFG.overheat)*50;if(P.hot<=0){P.spent=9;A.ready()}}
+  const can=P.down<=0&&running;let m=can?wish(W3):(W3.set(0,0,0),0);
+  if(!inp.fly||!can)P.flying=false;
+  const v=P.vel;
+  if(P.lunge){const L=P.lunge;L.t-=dt;_a.copy(L.f.pos);_a.y-=3;_a.sub(P.pos);const d=_a.length();P.yaw=Math.atan2(_a.x,_a.z);
+    if(L.f.hp<=0)P.lunge=null;else if(d<5.5||L.t<=0)strike(d<9?L.f:null);else v.copy(_a.multiplyScalar(Math.min(125,(d-4)/dt)/d))}
+  else if(P.dashT>0){P.dashT-=dt;const s=tune.dash*(.45+.55*Math.max(P.dashT/CFG.dashTime,0));v.x=P.dashDir.x*s;v.z=P.dashDir.z*s;v.y=damp(v.y,0,14,dt)}
+  else{
+    const sp=!suited()?12:P.hot>0?15:P.flying?tune.fly:P.ground?CFG.skate:tune.fly*.8,k=m>.05?(P.ground?5.5:4):(P.ground?3.2:1.6);
+    v.x=damp(v.x,W3.x*sp,k,dt);v.z=damp(v.z,W3.z*sp,k,dt);
+    if(P.flying){P.flyT+=dt;let ty=tune.fly*.72,c=1.35;
+      if(P.flyT>.7){c=1;ty=0; // กดค้างต่อ = ลอยตัว ตามความสูงเป้าหรือมุมกล้อง
+        if(P.lock)ty=clamp((P.lock.pos.y-3-P.pos.y)*1.4,-14,14);else if(m>.2){const q=view.pitch+.1;ty=Math.abs(q)<.14?0:Math.sin(q-Math.sign(q)*.14)*tune.fly*Math.max(W3.dot(fwd(_a)),0)}}
+      if(P.pos.y>CFG.ceil)ty=Math.min(ty,(CFG.ceil-P.pos.y)*2);
+      v.y=damp(v.y,ty,P.flyT<.7?9:5,dt);useEN(CFG.flyDrain*c*dt);
+    }else v.y=Math.max(v.y-tune.grav*(P.hot>0?1.7:1)*dt,-75);
+  }
+  P.pos.addScaledVector(v,dt);
+  const r=Math.hypot(P.pos.x,P.pos.z);if(r>CFG.edge){const nx=P.pos.x/r,nz=P.pos.z/r,o=v.x*nx+v.z*nz;P.pos.x=nx*CFG.edge;P.pos.z=nz*CFG.edge;if(o>0){v.x-=nx*o;v.z-=nz*o}}
+  for(const q of pillars)if(P.pos.y<q.h){const dx=P.pos.x-q.x,dz=P.pos.z-q.z,d=Math.hypot(dx,dz)||.01,R=q.r+1.1;if(d<R){const nx=dx/d,nz=dz/d,o=v.x*nx+v.z*nz;P.pos.x=q.x+nx*R;P.pos.z=q.z+nz*R;if(o<0){v.x-=nx*o;v.z-=nz*o}}}
+  const gy=ground(P.pos.x,P.pos.z),was=P.ground,rising=P.flying||P.lunge||v.y>1;
+  if(P.pos.y<=gy||(was&&!rising&&P.pos.y-gy<1.2)){
+    if(!was&&v.y<-14){A.land();shake(Math.min(-v.y/110,.5));for(let i=0;i<14;i++){const a=i*.45;puff(P.pos.x,gy+.3,P.pos.z,Math.sin(a)*22,rnd(1,5),Math.cos(a)*22,C.spray,2.8,.55,.5)}}
+    P.pos.y=gy;if(!P.flying)v.y=0;else v.y=Math.max(v.y,0);P.ground=!rising}else P.ground=false;
+  if(P.hot<=0&&P.spent>.18)P.en=Math.min(P.en+(P.ground?CFG.groundRegen:CFG.airRegen)*dt,100);
+  if(P.down<=0&&P.lastHit>CFG.regenDelay)P.sh=Math.min(P.sh+CFG.shieldRegen*dt,100);if(P.sh>45&&P.down<=0)P.warned=false;
+  // ยิง
+  const wantFire=can&&(inp.fire||($('auto').checked&&P.lock&&suited()));if(wantFire&&!suited()){armed()}else if(wantFire){P.aimT=.6;if(P.fireT<=0&&P.strikeT<=0&&!P.lunge){P.fireT=CFG.fireGap;fire()}}
+  // หันตัว
+  const hs=Math.hypot(v.x,v.z);let ty=P.yaw;
+  if(P.lock)ty=Math.atan2(P.lock.pos.x-P.pos.x,P.lock.pos.z-P.pos.z);else if(P.aimT>0)ty=view.yaw;else if(hs>3&&P.down<=0)ty=Math.atan2(v.x,v.z);
+  if(!P.lunge)P.yaw+=angD(P.yaw,ty)*(1-Math.exp(-11*dt));
+}
+let effT=0;
+const hexC2=new T.Color(),tipW=V();
+function pose(dt){
+  const v=P.vel,hs=Math.hypot(v.x,v.z),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),D=P.dashT>0||!!P.lunge,suit=suited(),R=pilot.rig;
+  // สปริงเอียงตัว: ทิศพุ่ง + อัตราเลี้ยว มีดีดกลับเล็กน้อย
+  const yr=dt>0?clamp(angD(P.py??P.yaw,P.yaw)/dt,-6,6):0;P.py=P.yaw;P.yr=damp(P.yr||0,yr,10,dt);
+  const bz=clamp((v.x*sy+v.z*cy)/45,-1.2,1.2)*(D?1.35:1),bx=clamp((v.x*cy-v.z*sy)/45,-1.2,1.2)*(D?1.35:1)+P.yr*clamp(hs/40,0,1)*.24;
+  for(let i=0,h=dt/2;i<2;i++){P.vz=(P.vz||0)+((bz-P.lz)*150-(P.vz||0)*15)*h;P.lz+=P.vz*h;P.vx=(P.vx||0)+((bx-P.lx)*150-(P.vx||0)*15)*h;P.lx+=P.vx*h}
+  const lz=clamp(P.lz,-1.9,1.9),lx=clamp(P.lx,-1.9,1.9);
+  const air=pilot.air=damp(pilot.air||0,P.ground?0:1,8,dt),mv=clamp(hs/(suit?30:12),0,1),dn=pilot.dn=damp(pilot.dn||0,P.down>0?1:P.hot>0?.35:0,7,dt);
+  R.position.copy(P.pos);if(suit&&P.ground)R.position.y+=Math.sin(time*(3+mv*16))*.03;R.position.y-=dn*.5*(1-air);R.rotation.y=P.yaw;
+  // สีและแรงไอพ่นตามสถานะ
+  let glowHex=null,pw=.35+mv*.5;
+  if(P.down>0){glowHex=0x3a1410;pw=0}else if(P.hot>0){glowHex=Math.sin(time*26)>.1?0xff2a10:0x3a0a06;pw=.05}else if(D){glowHex=0xff6d9c;pw=1.7}else if(P.en<25){glowHex=0xff9a2e;pw=P.flying?1.1:pw}else if(P.flying){pw=P.flyT<.7?1.5:.85+mv*.35}
+  if(pilot.S.odT)pw*=1.25;
+  if(!suit)glowHex=null;
+  pilot.pw=damp(pilot.pw||0,pw,14,dt);const q=pilot.pw;
+  const aim=suit&&P.aimT>0&&P.strikeT<=0&&!P.lunge,f=P.lock;
+  const pitch=f?Math.atan2(f.pos.y-P.pos.y-3.6,Math.hypot(f.pos.x-P.pos.x,f.pos.z-P.pos.z)):view.pitch;
+  const leanX=suit?lz*(.26+air*.34)-clamp(v.y/60,-.6,.6)*air*.3+dn*.35*(1-air):hs/12*.08,leanZ=suit?-lx*(.3+air*.24):0;
+  pilot.update(dt,{mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/.32:0,leanX,leanZ,pw:q,glow:glowHex});
+  energy.copy(pilot.glow);R.updateMatrixWorld(true);
+  halo.position.set(P.pos.x-sy*1.3,P.pos.y+3.6,P.pos.z-cy*1.3);halo.material.color.copy(energy);halo.scale.setScalar(4+q*4);halo.material.opacity=suit?.02+q*.07+pilot.S.od*.12:0;
+  const col=D?raw3:P.flying?energy:C.ice;
+  ribs.forEach((r,i)=>{pilot.tips[i].getWorldPosition(tip);r.step(tip,D?.2:.12,!suit?0:D?1.6:pilot.S.odT?.7:hs>24&&P.hot<=0?.9:0,pilot.S.odT?energy:col,dt)});
+  jets.forEach((r,i)=>{pilot.jets[i].getWorldPosition(tip);r.step(tip,D?.42:.24,!suit?0:D?1.1:P.flying?.8:hs>30&&P.hot<=0?.4:0,energy,dt)});
+  // ละอองน้ำ / ไอพ่น
+  effT-=dt;if(effT<0&&dt>0){effT=.022;
+    if(P.ground&&hs>9){const wet=P.pos.y<-1;for(let i=0;i<(wet?3:1);i++)puff(P.pos.x+rnd(-.9,.9),P.pos.y+.2,P.pos.z+rnd(-.9,.9),-v.x*.2+rnd(-6,6),rnd(1,wet?9:3),-v.z*.2+rnd(-6,6),C.spray,wet?2.4:1.3,.5,wet?.6:.3,wet?14:0)}
+    if(suit&&(P.flying||D)){pilot.jets[Math.random()<.5?0:1].getWorldPosition(tip);puff(tip.x,tip.y,tip.z,rnd(-2,2)-v.x*.1,-16,rnd(-2,2)-v.z*.1,energy,1.5,.35,.6)}
+    if(P.hot>0||P.down>0)puff(P.pos.x+rnd(-.6,.6),P.pos.y+rnd(2,4.5),P.pos.z+rnd(-.6,.6),rnd(-5,5),rnd(2,7),rnd(-5,5),C.spark,.8,.4,1,16)}
+  const gy=ground(P.pos.x,P.pos.z),al=P.pos.y-gy;shadow.position.set(P.pos.x,gy+.12,P.pos.z);shadow.scale.setScalar((suit?1:.6)+al*.03);shadow.material.opacity=Math.max(.75-al*.013,.12);
+}
+const raw3=raw(0xff3f7c);
+
+export {flyPress,dash,stepPlayer,pose};

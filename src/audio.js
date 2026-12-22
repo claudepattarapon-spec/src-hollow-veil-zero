@@ -1,0 +1,50 @@
+// เสียงสังเคราะห์ (WebAudio)
+import {rnd} from './core.js';
+
+/* ===== เสียงสังเคราะห์ ===== */
+const A=(()=>{
+  let c,out,nb,eng,engF,hum,humG,on=true;
+  const init=()=>{
+    if(c)return;const K=window.AudioContext||window.webkitAudioContext;if(!K)return;
+    c=new K();const cp=c.createDynamicsCompressor();out=c.createGain();out.gain.value=on?.7:0;out.connect(cp);cp.connect(c.destination);
+    nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource();s.buffer=nb;s.loop=true;engF=c.createBiquadFilter();engF.type='bandpass';engF.frequency.value=300;engF.Q.value=.7;eng=c.createGain();eng.gain.value=0;s.connect(engF);engF.connect(eng);eng.connect(out);s.start();
+    hum=c.createOscillator();hum.type='sawtooth';hum.frequency.value=48;humG=c.createGain();humG.gain.value=0;const lf=c.createBiquadFilter();lf.type='lowpass';lf.frequency.value=260;hum.connect(lf);lf.connect(humG);humG.connect(out);hum.start();
+    const w=c.createBufferSource();w.buffer=nb;w.loop=true;w.playbackRate.value=.4;const wf=c.createBiquadFilter();wf.type='lowpass';wf.frequency.value=240;const wg=c.createGain();wg.gain.value=.07;w.connect(wf);wf.connect(wg);wg.connect(out);w.start();
+  };
+  const ok=()=>c&&c.state==='running';
+  const env=(v,a,d,t)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g};
+  const tone=(ty,f0,f1,v,d,dl=0,a=.004)=>{if(!ok())return;const t=c.currentTime+dl,o=c.createOscillator();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);o.connect(env(v,a,d,t));o.start(t);o.stop(t+d+a+.05)};
+  const noise=(ty,f0,f1,q,v,d,dl=0,a=.005)=>{if(!ok())return;const t=c.currentTime+dl,s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=nb;s.loop=true;f.type=ty;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);s.connect(f);f.connect(env(v,a,d,t));s.start(t,Math.random());s.stop(t+d+a+.05)};
+  const T_=({f=440,to=f,d=.3,a=.005,v=.2,type='sine',at=0})=>tone(type,f,to,v,d,at,a);
+  const H_=({f=1500,to=f,q=1,d=.3,a=.005,v=.2,type='bandpass',at=0})=>noise(type,f,to,q,v,d,at,a);
+  const SFX={tap(){T_({f:1500,to:900,d:.05,v:.05,wet:0})},
+ charge(){T_({f:110,to:880,a:1.5,d:.35,v:.16,type:'sawtooth',lp:1400});T_({f:220,to:1760,a:1.6,d:.3,v:.1});H_({f:300,to:6000,a:1.6,d:.25,v:.12,q:2});for(let i=0;i<9;i++)T_({f:660*Math.pow(1.1,i),d:.07,v:.05,type:'triangle',at:.25+i*.17-i*i*.004})},
+ ping(){T_({f:1980,to:1970,d:1.1,v:.2});T_({f:2970,d:.7,v:.08});T_({f:90,to:40,d:.6,v:.4});H_({f:4000,to:500,d:.4,v:.2})},
+ hex(){for(let i=0;i<22;i++)T_({f:900+Math.random()*2600,d:.045,v:.03,type:'square',at:i*.075,wet:.6});H_({f:900,to:5200,a:1.2,d:.5,v:.05,q:5})},
+ lock(p=1){H_({f:3200*p,to:700,d:.06,v:.34,q:.8});T_({f:190*p,to:62,d:.16,v:.42,type:'triangle'});T_({f:1250*p,to:1180*p,d:.13,v:.07,type:'square',at:.012});H_({f:6000,to:2600,d:.22,v:.05,at:.07})},
+ wing(){for(let i=0;i<4;i++){H_({f:700+i*260,to:4200+i*500,a:.07,d:.24,v:.15,q:2.5,at:i*.09});T_({f:2100+i*330,to:1300+i*200,d:.3,v:.045,type:'triangle',at:.06+i*.09})}H_({f:120,to:900,a:.4,d:1.5,v:.3,type:'lowpass',at:.35})},
+ blade(){T_({f:130,to:920,a:.12,d:.25,v:.22,type:'sawtooth',lp:2600});T_({f:92,to:88,a:.2,d:1.4,v:.18,type:'sawtooth',lp:700,at:.15});T_({f:3300,to:2200,d:.8,v:.05,at:.1});H_({f:7000,to:2500,d:.45,v:.13})},
+ boom(){T_({f:130,to:27,d:1.2,v:.75});H_({f:900,to:70,d:1.1,v:.45,type:'lowpass'})},
+ stow(){T_({f:880,to:110,a:.3,d:1.8,v:.13,type:'sawtooth',lp:1200});H_({f:5200,to:380,a:.5,d:1.7,v:.14,q:1.6});for(let i=0;i<18;i++)T_({f:2600-i*95+Math.random()*200,d:.12,v:.035,at:.3+i*.1,wet:.9})},
+ over(){T_({f:55,to:220,a:.7,d:1.1,v:.32,type:'sawtooth',lp:900});T_({f:82.5,to:330,a:.7,d:1.1,v:.2,type:'sawtooth',lp:1200});H_({f:200,to:3800,a:.6,d:.5,v:.2})},
+ radio(){const at=.55;H_({f:1900,q:.7,a:.02,d:.35,v:.24,at,wet:0});H_({f:2300,q:1.2,a:.1,d:3.4,v:.05,at:at+.2,wet:0});let t=at+.35;for(let i=0;i<19;i++){const f=118+Math.random()*46;T_({f,to:f*.93,d:.08+Math.random()*.07,v:.09,type:'sawtooth',at:t,lp:1500,wet:.1});H_({f:700+Math.random()*1300,q:6,d:.1,v:.12,at:t,wet:0});t+=.12+Math.random()*.09;if(i==9)t+=.32}H_({f:1700,q:.6,d:.16,v:.28,at:t+.1,wet:0});for(let i=0;i<7;i++)H_({f:4000,q:.5,d:.02,v:.17,at:at+Math.random()*3.2,wet:0})}};
+  return{sfx:SFX,
+    wake(){try{init();if(c&&c.state!=='running'&&!document.hidden)c.resume()}catch{}},
+    sleep(){if(c)c.suspend()},mute(v){on=!v;if(c)out.gain.setTargetAtTime(on?.7:0,c.currentTime,.03)},
+    engine(p,fly){if(!ok())return;const t=c.currentTime;eng.gain.setTargetAtTime(p*.34,t,.06);engF.frequency.setTargetAtTime(220+p*650+fly*500,t,.08);humG.gain.setTargetAtTime(p*.13,t,.08);hum.frequency.setTargetAtTime(42+p*34+fly*22,t,.1)},
+    dash(){noise('bandpass',2600,240,.8,.75,.36);tone('sawtooth',210,46,.28,.28)},
+    jump(){noise('bandpass',300,1500,.8,.4,.4,0,.04)},
+    beam(){tone('sawtooth',1700,190,.17,.17);tone('square',900,120,.08,.12);noise('highpass',5200,1800,.6,.12,.09)},
+    orb(){tone('sine',520,170,.12,.32)},
+    lock(){tone('square',1250,1250,.07,.05);tone('square',1880,1880,.08,.09,.08)},unlock(){tone('square',1100,620,.06,.1)},
+    slash(){noise('bandpass',900,5600,1.4,.6,.2);tone('sawtooth',340,1300,.1,.17)},
+    cut(){noise('highpass',3200,700,.7,.6,.3);tone('triangle',1500,170,.24,.28)},
+    hit(){tone('triangle',760,260,.13,.08)},hurt(){tone('square',170,55,.24,.2);noise('lowpass',1500,200,.6,.45,.22)},
+    boom(){noise('lowpass',1900,60,.8,.95,.9);tone('sine',130,30,.55,.6)},land(){noise('lowpass',520,70,.7,.6,.28);tone('sine',90,34,.4,.2)},
+    alarm(){tone('square',880,880,.09,.11);tone('square',620,620,.09,.13,.15)},ready(){tone('triangle',620,620,.14,.09);tone('triangle',990,990,.14,.16,.09)},deny(){tone('square',150,120,.09,.09)},
+    radio(){for(let i=0;i<9;i++)noise('bandpass',rnd(1300,2800),rnd(1200,2600),3.2,rnd(.1,.34),rnd(.04,.2),i*.14+rnd(0,.07));tone('square',1400,1400,.05,.05);tone('square',1050,1050,.05,.06,1.45)}
+  };
+})();
+
+export {A};
