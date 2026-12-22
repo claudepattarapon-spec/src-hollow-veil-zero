@@ -43,4 +43,26 @@ const torus=(r,t,a=8,b=64)=>strip(new THREE.TorusGeometry(r,t,a,b));
 const ball=(r,s=[1,1,1],p=[0,0,0])=>xf(new THREE.SphereGeometry(r,24,16),p,[0,0,0],s);
 const cap=(r,l)=>strip(new THREE.CapsuleGeometry(r,l,4,10));
 
-export {geo,merge,lathe,xf,fin,torus,strip,cap,mir,shell,seam,ball,aim,edge};
+/* ───────── ผิวโค้งมีปริมาตร (loft) สำหรับเกราะ ─────────
+   แถว = [t, c1, c2, r1, r2]  ax 'x': ยาวตาม +x, หน้าตัด (y,z) · ax 'y': ยาวลงตาม -y, หน้าตัด (x,z)
+   มุม 0 = ด้าน +z, 90° = ด้าน +y (ax x) หรือ +x (ax y) · e<1 = เหลี่ยมมน, e>1 = สันคม */
+const sp=(v,e)=>Math.sign(v)*Math.abs(v)**e;
+const onSkin=(q,a,o,ax,e)=>{const s=q[1]+sp(Math.sin(a),e)*Math.max(.0008,q[3]+o),c=q[2]+sp(Math.cos(a),e)*Math.max(.0008,q[4]+o);return ax=='x'?[q[0],s,c]:[s,-q[0],c]};
+function loft(R,{ax='x',n=26,seg=24,e=1,cap=true}={}){n=Math.max(4,Math.round(n*.72));seg=Math.max(6,Math.round(seg*.78));const Q=rows(R,n),P=[],I=[];
+  for(const q of Q)for(let j=0;j<seg;j++)P.push(...onSkin(q,j/seg*2*Math.PI,0,ax,e));
+  for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=i*seg+j,b=i*seg+(j+1)%seg;I.push(a,a+seg,b,b,a+seg,b+seg)}
+  if(cap)for(const i of[0,n-1]){const o=P.length/3,q=Q[i];P.push(...(ax=='x'?[q[0],q[1],q[2]]:[q[1],-q[0],q[2]]));for(let j=0;j<seg;j++)P.push(...onSkin(q,j/seg*2*Math.PI,0,ax,e));
+    for(let j=0;j<seg;j++){const a=o+1+j,b=o+1+(j+1)%seg;i?I.push(o,b,a):I.push(o,a,b)}}
+  return geo(P,I)}
+/* แผ่นเกราะนูนขอบมนบนผิว loft: ช่วง t0..t1 (สัดส่วนความยาว), at=มุมกลาง, w=ครึ่งมุม (ค่าหรือฟังก์ชันของ k) */
+function plate(R,{ax='x',e=1,t0=0,t1=1,at=0,w=.4,off=.007,n=20,seg=10}={}){n=Math.max(3,Math.round(n*.65));seg=Math.max(2,Math.round(seg*.6));const Q=rows(R,81),P=[],I=[],f=(v,k)=>typeof v=='function'?v(k):v,W=seg+2;
+  for(let i=-1;i<=n;i++){const k=clampK(i/(n-1)),q=lerpRow(Q,t0+(t1-t0)*k);for(let j=-1;j<=seg+1;j++){const rim=i<0||i==n||j<0||j>seg,u=clampK(j/seg)*2-1;P.push(...onSkin(q,f(at,k)+u*Math.max(.004,f(w,k)),rim?-.004:off,ax,e))}}
+  const L=W+1;for(let i=0;i<n+1;i++)for(let j=0;j<W;j++){const a=i*L+j;I.push(a,a+L,a+1,a+1,a+L,a+L+1)}
+  return geo(P,I)}
+const clampK=k=>k<0?0:k>1?1:k,lerpRow=(Q,f)=>{const x=clampK(f)*(Q.length-1),i=Math.min(Q.length-2,x|0),t=x-i;return Q[i].map((v,j)=>v+(Q[i+1][j]-v)*t)};
+/* เส้นขอบซุ้มโค้งแหลม: ความกว้างตามสัดส่วนความยาว — ลายเซ็นของเกราะชุดนี้ */
+const lancet=(w,flip=false)=>k=>{k=flip?1-k:k;return w*(k<.08?.72+.28*k/.08:k<.55?1:Math.sqrt(Math.max(0,1-((k-.55)/.45)**1.6)))};
+/* เข็มเรียวจาก a ไป b */
+const spike=(a,b,r,n)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);return aim(loft([[0,0,0,r*.55,r*.55],[l*.1,0,0,r,r],[l*.35,0,0,r*.85,r*.85],[l,0,0,.0006,.0006]],{n:9,seg:8}),a,b,n)};
+
+export {loft,plate,lancet,spike,geo,merge,lathe,xf,fin,torus,strip,cap,mir,shell,seam,ball,aim,edge};

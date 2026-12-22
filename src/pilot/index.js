@@ -25,11 +25,14 @@ function update(dt,c){
   // ให้เท้าแตะพื้นพอดีตอนยังไม่ลอย
   if(S.hover<.06&&(!free||c.air<.5)){rig.updateMatrixWorld(true);const y=Math.min(wp(B.ftL,v1).y,wp(B.ftR,v2).y)-.088;root.position.y-=y*(1-S.hover/.06)*(free?1-c.air*2:1)}
   if(S.mode=='suit'){S.flame=clamp(c.pw*.46,0,.85)}
+  // ปีกลู่ตามความเร็ว / ครีบทองเรืองตามแรงขับ
+  {const suit=S.mode=='suit';S.sw=damp(S.sw,suit?clamp(c.lunge?1:c.mv*(.22+.78*c.air)):0,c.lunge?14:5,dt);S.boost=damp(S.boost,suit?clamp((c.pw-.55)/.9):0,8,dt)}
   placePieces();
   // สีพลังงาน
   col.glow.lerp(col.tmp.set(c.glow??(S.odT?SET.od:SET.glow)),1-Math.exp(-12*dt));
   S.flash=damp(S.flash,0,5,dt);S.shake=damp(S.shake,0,4,dt);const pu=.5+.5*Math.sin(Tm*(S.odT?7:2.2));
   hot(U.glow.value,col.glow,1.0);hot(M.glow.color,col.glow,1.1+.2*pu+S.od*.35+S.flash*1.1);hot(M.lamp.color,col.glow,1.3+.2*pu);hot(M.brace.color,col.glow,1.5+.35*pu+S.charge*3.2);hot(bladeM.color,col.glow,1.9);bladeM.color.addScalar(.55);
+  M.vane.color.copy(M.trim.color);M.vane.emissive.copy(M.trim.color).multiplyScalar(.10+1.5*S.boost+1.1*S.od+.25*S.od*pu);
   hot(haloM.color,col.glow,.9*S.od);skinM.emissive.copy(U.glow.value).multiplyScalar(.04+.2*S.od+.2*S.charge);
   U.rim.value.set('#7fc6ff').lerp(col.glow,.35+.45*S.od).multiplyScalar(.55+.45*S.od);
   brace.getWorldPosition(U.C.value);wp(brace,flowU.uC.value);

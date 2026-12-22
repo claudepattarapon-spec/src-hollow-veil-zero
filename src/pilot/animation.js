@@ -2,7 +2,7 @@
 import {THREE,clamp,lerp,ss} from './shared.js';
 import {V} from '../core.js';
 import {D,B,mount} from './body.js';
-import {hands,wings,LEN,P,sword,quat} from './armor.js';
+import {hands,wings,P,sword,quat} from './armor.js';
 import {S} from './transform.js';
 
 const up=(b,f)=>new THREE.Quaternion().setFromUnitVectors(b,f);
@@ -11,9 +11,9 @@ function twist(f,b){f=V(...f).normalize();const z=V(0,0,1).applyQuaternion(up(D.
 const POSE={
  idle:{d:[[.24,-.96,-.03],[.17,-.96,.2],[-.25,-.96,-.03],[-.19,-.95,.23],[.10,-.995,.05],[.05,-.995,-.05],[-.055,-.998,-.01],[-.035,-.998,-.05]],tw:[0,.25],ft:[0,0],yw:[.28,-.2],hp:[0,-.05,.015],sp:[.0,.03,-.02],ch:[-.02,.04,-.02],hd:[.02,-.03,.02],c:[.4,.35]},
  raise:{d:[[.26,-.95,-.10],[.2,-.95,.22],[-.42,-.74,.52],[.18,.74,.62],[.11,-.99,.03],[.07,-.99,-.08],[-.07,-.997,.04],[-.05,-.99,-.1]],tw:[0,.5],ft:[0,0],yw:[.3,-.22],hp:[0,.08,0],sp:[.02,.04,0],ch:[.02,.06,0],hd:[.16,-.30,-.04],c:[.6,1.0]},
- burst:{d:[[.74,-.66,-.10],[.62,-.72,.32],[-.74,-.66,-.10],[-.62,-.72,.32],[.15,-.97,.17],[.12,-.95,-.26],[-.15,-.97,.10],[-.12,-.95,-.24]],tw:[0,0],ft:[1.05,1.05],yw:[.1,-.1],hp:[-.04,0,0],sp:[-.07,0,0],ch:[-.12,0,0],hd:[-.12,0,0],c:[.15,.15]},
- hero:{d:[[.56,-.82,-.12],[.44,-.70,.56],[-.66,-.74,-.08],[-.62,-.60,.50],[.10,-.90,.42],[.08,-.90,-.42],[-.10,-.99,.02],[-.09,-.955,-.27]],tw:[.1,0],ft:[1.1,1.15],yw:[.08,-.08],hp:[.04,-.16,.02],sp:[-.03,-.06,-.02],ch:[-.05,-.10,-.02],hd:[.05,.12,.03],c:[.42,1.42]},
- over:{d:[[.80,-.58,-.18],[.74,-.40,.54],[-.84,-.52,-.12],[-.80,.10,.58],[.16,-.86,.48],[.12,-.88,-.46],[-.14,-.985,.06],[-.13,-.93,-.34]],tw:[.1,0],ft:[1.15,1.15],yw:[.05,-.05],hp:[.06,-.10,0],sp:[-.08,-.04,0],ch:[-.13,-.08,0],hd:[.12,.08,0],c:[.62,1.42]},
+ burst:{d:[[.74,-.66,-.10],[.62,-.72,.32],[-.74,-.66,-.10],[-.62,-.72,.32],[.15,-.97,.17],[.12,-.95,-.26],[-.15,-.97,.10],[-.12,-.95,-.24]],tw:[0,0],ft:[.45,.45],yw:[.1,-.1],hp:[-.04,0,0],sp:[-.07,0,0],ch:[-.12,0,0],hd:[-.12,0,0],c:[.15,.15]},
+ hero:{d:[[.56,-.82,-.12],[.44,-.70,.56],[-.66,-.74,-.08],[-.62,-.60,.50],[.10,-.90,.42],[.08,-.90,-.42],[-.10,-.99,.02],[-.09,-.955,-.27]],tw:[.1,0],ft:[.12,.10],yw:[.08,-.08],hp:[.04,-.16,.02],sp:[-.03,-.06,-.02],ch:[-.05,-.10,-.02],hd:[.05,.12,.03],c:[.42,1.42]},
+ over:{d:[[.80,-.58,-.18],[.74,-.40,.54],[-.84,-.52,-.12],[-.80,.10,.58],[.16,-.86,.48],[.12,-.88,-.46],[-.14,-.985,.06],[-.13,-.93,-.34]],tw:[.1,0],ft:[.45,.40],yw:[.05,-.05],hp:[.06,-.10,0],sp:[-.08,-.04,0],ch:[-.13,-.08,0],hd:[.12,.08,0],c:[.62,1.42]},
  spread:{d:[[.70,-.71,-.03],[.66,-.72,.22],[-.70,-.71,-.03],[-.66,-.72,.22],[.20,-.97,.06],[.19,-.97,-.14],[-.20,-.97,.06],[-.19,-.97,-.14]],tw:[0,0],ft:[1.05,1.05],yw:[.05,-.05],hp:[0,0,0],sp:[0,0,0],ch:[-.03,0,0],hd:[0,0,0],c:[.3,1.42]}};
 POSE.hero.tw[1]=twist(POSE.hero.d[3],[-.45,-.80,.30]);POSE.over.tw[1]=twist(POSE.over.d[3],[-.35,1,.1]);POSE.spread.tw[1]=twist(POSE.spread.d[3],[-.2,-.3,1]);
 const flat=p=>[...p.d.flat(),...p.tw,...p.ft,...p.yw,...p.hp,...p.sp,...p.ch,...p.hd,...p.c];for(const k in POSE)POSE[k]=flat(POSE[k]);
@@ -25,9 +25,9 @@ function applyPose(t){const br=Math.sin(t*1.5),a=cur;let par=null;
  for(const n of['L','R']){const h=hands[n],c=a[n=='L'?42:43];h.fs.forEach((f,i)=>{const k=c*(1+i*.08);f.k.rotation.z=-h.s*k;f.j.rotation.z=-h.s*k*1.15});h.k.rotation.z=-h.s*(.25+c*.35);h.j.rotation.z=-h.s*c*.6;h.k.rotation.x=-.75+c*.28}}
 /* ───────── ตัวขับท่าทางสำหรับเกม ───────── */
 const tg=[...POSE.idle],tipO=[],jetO=[];
-for(const w of wings)if(w.wing.i<2){const o=new THREE.Object3D();o.position.set(.17+LEN[w.wing.i],0,0);w.g.add(o);tipO.push(o)}
-for(const n of['L','R']){const o=new THREE.Object3D();o.position.set(0,-.30,-.15);P['jet'+n].g.add(o);jetO.push(o)}
-const muzO=new THREE.Object3D();muzO.position.set(0,-.14,0);mount.haL.add(muzO);
+for(const w of wings)if(w.wing.i<2){const o=new THREE.Object3D();o.position.set(...w.wing.tip);w.g.add(o);tipO.push(o)}
+for(const n of['L','R']){const o=new THREE.Object3D();o.position.set((n=='L'?1:-1)*.014,-.37,-.17);P['jet'+n].g.add(o);jetO.push(o)}
+const muzO=new THREE.Object3D();muzO.position.set(.040,-.575,0);mount.faL.add(muzO);
 const swordRest=sword.rot.clone(),swordCut=quat(V(0,-1,.45),V(1,0,0));
 const dirA=(i,x,y,z,w=1)=>{v1.set(x,y,z).normalize();v2.set(tg[i*3],tg[i*3+1],tg[i*3+2]).lerp(v1,w).normalize();tg[i*3]=v2.x;tg[i*3+1]=v2.y;tg[i*3+2]=v2.z};
 let gait=0;
@@ -47,7 +47,7 @@ function target(c){
   if(air>.01){ // ลอย/บิน
     dirA(4,.1,-.97,.18-.5*mv,air);dirA(5,.08,-.9,-.3-.35*mv,air);dirA(6,-.11,-.99,-.02-.4*mv,air);dirA(7,-.09,-.85,-.5-.3*mv,air);
     dirA(0,.45,-.85,-.25*mv,air);dirA(1,.35,-.85,.2-.4*mv,air);dirA(2,-.5,-.82,-.25*mv,air);dirA(3,-.42,-.8,.3-.4*mv,air);
-    tg[26]=tg[27]=lerp(tg[26],1.05,air)}
+    tg[26]=tg[27]=lerp(tg[26],.80,air)}
   if(c.down>0){dirA(0,.2,-1,.3);dirA(1,.05,-.8,.6);dirA(2,-.2,-1,.3);dirA(3,-.05,-.8,.6);tg[33]=.25;tg[36]=.3;tg[39]=.35;return 7}
   if(c.aim){const y=Math.sin(c.pitch),z=Math.cos(c.pitch);dirA(0,.1,y-.08,z);dirA(1,-.04,y,z);tg[24]=0;tg[37]=-.22;tg[42]=.2;rate=20}
   if(c.lunge){dirA(2,-.8,.15,-.55);dirA(3,-.75,.3,-.4);tg[37]=-.6;rate=18}

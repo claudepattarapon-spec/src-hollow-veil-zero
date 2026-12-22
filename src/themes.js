@@ -3,7 +3,7 @@ import {M} from './pilot/armor.js';
 import {SET} from './pilot/transform.js';
 
 const THEMES={
-  zero:{name:'Zero Original',main:'#e4eaf2',sub:'#12151b',trim:'#2f7de8',glow:'#27c8ff'},
+  zero:{name:'Zero Original',main:'#f4f6fa',sub:'#1b3896',trim:'#f5c418',glow:'#27c8ff'},
   veil:{name:'Hollow Veil',main:'#3a3d52',sub:'#0b0c12',trim:'#7b5cff',glow:'#9a6bff'},
   crimson:{name:'Crimson Ace',main:'#b3222e',sub:'#160a0c',trim:'#ff8a4a',glow:'#ff3b30'},
   gold:{name:'Royal Gold',main:'#d8b052',sub:'#1b1509',trim:'#fff1c4',glow:'#ffc43a'}};

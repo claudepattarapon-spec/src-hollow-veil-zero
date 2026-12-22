@@ -11,21 +11,21 @@ const AA=38*PI/180,AS=Math.sin(AA),AC=Math.cos(AA),SH=[.158,1.408,-.012],UA=.272
 let dT,dA,dL,au;
 function bodyF(x,y,z){x=Math.abs(x);
   let t=E(x,y,z,0,1.285,-.004,.122,.165,.088);
-  t=smin(t,E(x,y,z,.052,1.335,.036,.07,.055,.042),.05);
-  t=smin(t,E(x,y,z,0,1.115,.004,.096,.14,.074),.07);
-  t=smin(t,E(x,y,z,.02,.965,0,.112,.085,.088),.07);
-  t=smin(t,E(x,y,z,.058,.915,-.042,.066,.07,.062),.05);
-  t=smin(t,K(x,y,z,.02,1.455,-.022,.15,1.418,-.016,.034,.036),.05);
-  t=smin(t,K(x,y,z,0,1.42,-.02,0,1.52,-.012,.047,.043),.04);
+  t=smin(t,E(x,y,z,.050,1.345,.022,.074,.062,.050),.06);
+  t=smin(t,E(x,y,z,0,1.115,.002,.091,.14,.070),.07);
+  t=smin(t,E(x,y,z,.016,.965,0,.098,.085,.080),.07);
+  t=smin(t,E(x,y,z,.052,.918,-.036,.060,.064,.056),.05);
+  t=smin(t,K(x,y,z,.02,1.455,-.022,.155,1.420,-.016,.038,.042),.05);
+  t=smin(t,K(x,y,z,0,1.42,-.02,0,1.52,-.012,.050,.046),.04);
   const ax=x-SH[0],ay=y-SH[1],u=ax*AS-ay*AC,v=ax*AC+ay*AS,zz=z-SH[2];au=u;
   let a=K(v,u,zz,0,0,0,0,UA,0,.040,.031);
-  a=smin(a,E(v,u,zz,.008,.03,0,.042,.07,.045),.03);
+  a=smin(a,E(v,u,zz,.010,.03,0,.045,.07,.047),.03);
   a=smin(a,E(v,u,zz,-.002,.135,.008,.034,.08,.035),.03);
   a=smin(a,K(v,u,zz,0,UA,0,0,UA+FA,0,.031,.0205),.02);
   a=smin(a,E(v,u,zz,.002,.335,0,.033,.08,.035),.03);
   a=smin(a,E(v,u,zz,0,.567,.002,.0155,.052,.035),.022);
-  let l=K(x,y,z,.084,.9,0,.099,.5,.012,.074,.045);
-  l=smin(l,E(x,y,z,.09,.74,.016,.068,.18,.07),.04);
+  let l=K(x,y,z,.084,.9,0,.099,.5,.012,.069,.045);
+  l=smin(l,E(x,y,z,.09,.74,.016,.063,.18,.067),.04);
   l=smin(l,E(x,y,z,.1,.5,.022,.040,.05,.040),.03);
   l=smin(l,K(x,y,z,.099,.5,.008,.104,.088,-.018,.040,.026),.03);
   l=smin(l,E(x,y,z,.105,.385,-.026,.042,.115,.043),.035);
@@ -71,7 +71,7 @@ const D={};for(const[s,n]of[[1,'L'],[-1,'R']]){const d=V(s*AS,-AC,0),S=V(s*SH[0]
   D['th'+n]=k.clone().sub(h).normalize();D['sh'+n]=a.clone().sub(k).normalize()}
 /* จุดยึด: ลำตัวใช้พิกัดโลกตอน bind, แขนขาใช้แกน -y ตามกระดูก */
 const mount={};for(const n of['hips','spine','chest','head']){const g=new THREE.Group();g.position.copy(B[n].bind).negate();B[n].add(g);mount[n]=g}
-for(const n of['L','R']){for(const b of['fa','ha','sh']){const g=new THREE.Group();g.quaternion.setFromUnitVectors(V(0,-1,0),b=='sh'?D['sh'+n]:D['fa'+n]);B[b+n].add(g);mount[b+n]=g}}
+for(const n of['L','R']){for(const b of['fa','ha','th','sh','ft']){const g=new THREE.Group();if(b!='ft')g.quaternion.setFromUnitVectors(V(0,-1,0),b[1]=='h'?D[b+n]:D['fa'+n]);B[b+n].add(g);mount[b+n]=g}}
 root.updateMatrixWorld(true);
 
 const bodyG=nets(bodyF,[.58,-.02,1.56,-.13,.15],.0105);
@@ -87,15 +87,15 @@ const bodyG=nets(bodyF,[.58,-.02,1.56,-.13,.15],.0105);
 /* ลายบอดี้สูทคำนวณในเชดเดอร์จากพิกัด bind */
 const suitM=patch(new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.4,metalness:.18}),{rim:.55,head:`
 float ln(float d,float w){return 1.-smoothstep(w*.5,w,abs(d));}vec3 suitE;`,body:`
-{vec3 q=vB;float X=abs(q.x),u=(X-.158)*${AS.toFixed(4)}-(q.y-1.408)*${AC.toFixed(4)};bool arm=u>.07&&X>.17;bool leg=q.y<.9&&!arm;
+{vec3 q=vB;float X=abs(q.x),u=(X-.158)*${AS.toFixed(4)}-(q.y-1.408)*${AC.toFixed(4)};bool arm=u>.040&&X>.165;bool leg=q.y<.9&&!arm;
 float g=0.,e=0.,k=0.;
-if(arm){g=step(.0,sin((u-.09)*17.))*step(u,.5);k=ln(u-.095,.0025)+ln(u-.275,.0025)+ln(u-.465,.0025);e=ln(u-.105,.0022)+ln(q.z+.012,.0018)*step(.105,u)*step(u,.25);}
+float skin=0.;
+if(arm){skin=step(.056,u)*step(u,.232);k=ln(u-.056,.003)+ln(u-.232,.003)+ln(u-.465,.0025);g=step(.232,u)*step(0.,q.z+.004);e=(ln(u-.240,.0022)+ln(u-.048,.002));} // แขนกุด: โชว์ต้นแขนถึงเหนือศอก
 else if(leg){float s=X-.098+.02*sin((q.y-.5)*7.);g=smoothstep(.0,.002,s-.012);k=ln(s-.012,.0025)+ln(q.y-.62-.06*q.z,.0028)+ln(q.y-.40+.15*q.z,.0028);e=ln(q.y-.61-.06*q.z,.0022)*step(.02,s);
  if(q.y<.10){g=0.;}k+=ln(q.y-.10,.003);}
-else{float c=.052+.034*cos((q.y-1.09)*8.5);float s=X-c;g=smoothstep(0.,.002,s)*step(q.y,1.40);k=ln(s,.0025)*step(q.y,1.42)+ln(q.y-1.42+X*.35,.0028)+ln(X,.0014)*step(0.,q.z)*step(q.y,1.42);
- e=ln(s-.006,.0021)*step(q.y,1.36)*step(.99,q.y)+ln(q.y-1.485-q.z*.25,.0022);
- if(q.z<0.)e+=ln(X-.006,.0016)*step(q.y,1.40)*step(1.,q.y);}
-vec3 base=mix(vec3(.0085,.0095,.012),vec3(.05,.056,.068),g);diffuseColor.rgb=mix(base,vec3(.001),clamp(k,0.,1.));suitE=uG*clamp(e,0.,1.)*.5;}`});
+else{float c=.040+(q.y-1.05)*.17;float s=X-c;g=smoothstep(0.,.002,s)*step(q.y,1.40);k=ln(s,.0025)*step(q.y,1.42)*step(1.02,q.y)+ln(q.y-1.42+X*.35,.0028);
+ e=ln(q.y-1.485-q.z*.25,.0022)+ln(s-.006,.0018)*step(q.y,1.40)*step(1.05,q.y);}
+vec3 base=mix(vec3(.0123,.0176,.0437),vec3(.024,.034,.082),g);diffuseColor.rgb=mix(mix(base,vec3(.002),clamp(k,0.,1.)),vec3(1.15,.66,.45),skin*(1.-clamp(k,0.,1.)));suitE=uG*clamp(e,0.,1.)*.45+skin*vec3(.20,.095,.055);}`});
 {const f=suitM.onBeforeCompile;suitM.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=suitE;')}}
 const skel=new THREE.Skeleton(BL);
 const body=new THREE.SkinnedMesh(bodyG,suitM);body.castShadow=body.receiveShadow=true;body.frustumCulled=false;root.add(body);body.bind(skel);
