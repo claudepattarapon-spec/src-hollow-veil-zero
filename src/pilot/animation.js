@@ -4,6 +4,7 @@ import {V} from '../core.js';
 import {D,B,mount} from './body.js';
 import {hands,wings,P,sword,quat} from './armor.js';
 import {S} from './transform.js';
+import {human} from './human.js';
 
 const up=(b,f)=>new THREE.Quaternion().setFromUnitVectors(b,f);
 function twist(f,b){f=V(...f).normalize();const z=V(0,0,1).applyQuaternion(up(D.faR,f)),t=V(...b).addScaledVector(f,-V(...b).dot(f)).normalize();return Math.atan2(z.clone().cross(t).dot(f),z.dot(t))}
@@ -30,7 +31,6 @@ for(const n of['L','R']){const o=new THREE.Object3D();o.position.set((n=='L'?1:-
 const muzO=new THREE.Object3D();muzO.position.set(.040,-.575,0);mount.faL.add(muzO);
 const swordRest=sword.rot.clone(),swordCut=quat(V(0,-1,.45),V(1,0,0));
 const dirA=(i,x,y,z,w=1)=>{v1.set(x,y,z).normalize();v2.set(tg[i*3],tg[i*3+1],tg[i*3+2]).lerp(v1,w).normalize();tg[i*3]=v2.x;tg[i*3+1]=v2.y;tg[i*3+2]=v2.z};
-let gait=0;
 // ย่อตัว: ใช้ตอนลงจอดและก่อนพุ่งขึ้น (index.js ลดสะโพกตามให้เท้าไม่ลอย)
 function crouch(k){dirA(4,.16,-.76,.64,k);dirA(5,.1,-.80,-.60,k);dirA(6,-.16,-.82,.56,k);dirA(7,-.1,-.80,-.60,k);dirA(0,.55,-.8,-.25,k);dirA(1,.4,-.85,.3,k);dirA(2,-.55,-.8,-.25,k);dirA(3,-.4,-.85,.3,k);tg[33]+=.16*k;tg[36]+=.14*k;tg[39]-=.2*k;tg[26]=tg[27]=lerp(tg[26],.05,k)}
 function target(c){
@@ -38,13 +38,7 @@ function target(c){
   if(S.mode=='deploying'||S.mode=='stowing'){const p=POSE[S.pose];for(let i=0;i<tg.length;i++)tg[i]=p[i];return S.rate}
   const suit=S.mode=='suit',p=POSE[suit&&(S.odT)?'over':suit?'hero':'idle'];for(let i=0;i<tg.length;i++)tg[i]=p[i];
   rate=10;
-  if(!suit){ // เดินเท้า
-    gait+=c.dt*(4+mv*7)*(c.run?1.6:1);const k=clamp(mv*1.6);
-    for(const[i,f]of[[4,1],[6,-1]]){const s=Math.sin(gait)*f,q=Math.max(0,Math.cos(gait)*f);dirA(i,.03*f,-1,.55*s,k);dirA(i+1,.02*f,-1,.55*s-.8*q,k)}
-    dirA(0,.16,-1,-.45*Math.sin(gait),k);dirA(1,.1,-1,-.45*Math.sin(gait)+.35,k);dirA(2,-.16,-1,.45*Math.sin(gait),k);dirA(3,-.1,-1,.45*Math.sin(gait)+.35,k);
-    if(air>.05){const u=c.up>0?1:.4;dirA(4,.08,-.72,.62*u,air);dirA(5,.05,-.85,-.5,air);dirA(6,-.08,-.95,.1,air);dirA(7,-.06,-.75,-.62*u,air);dirA(0,.6,-.55,.1,air);dirA(1,.5,-.4,.45,air);dirA(2,-.6,-.55,.1,air);dirA(3,-.5,-.4,.45,air)} // กระโดด
-    if(c.land>0)crouch(c.land*.7);
-    return rate}
+  if(!suit)return human(c,tg,U.time.value);
   const sk=mv*(1-air);
   if(sk>.01){ // ไถลบนพื้น
     dirA(4,.14,-.88,.42,sk);dirA(5,.1,-.92,-.38,sk);dirA(6,-.12,-.99,-.06,sk);dirA(7,-.1,-.88,-.46,sk);dirA(0,.55,-.75,-.35,sk);dirA(2,-.6,-.7,-.3,sk)}

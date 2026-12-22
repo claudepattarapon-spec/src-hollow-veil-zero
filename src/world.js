@@ -3,8 +3,9 @@ import {T} from './three.js';
 import {raw,HOR,scene,uT,NOISE,mat,hdr,sun} from './renderer.js';
 import {uMarch} from './gfx.js';
 import {V,rnd,clamp} from './core.js';
+import {mood} from './state.js';
 import {CFG} from './config.js';
-import {ARENA,RUINS,ISLAND} from './layout.js';
+import {ARENA,RUINS,RUNWAY} from './layout.js';
 import {addCyl,ground,blocked} from './collision.js';
 import {inst,mx} from './decor.js';
 
@@ -52,11 +53,11 @@ const sea=new T.Mesh(seaG,new T.ShaderMaterial({side:T.DoubleSide,
   uniforms:{t:uT,fogC,P:seaPos,L:{value:CFG.sea},V:veilC,a:skyU.a,b:skyU.b,s:skyU.s,k:skyU.k,R:{value:RUINS.map(([x,z,,r])=>new T.Vector3(x,z,r))}},
   vertexShader:`${WAVES}uniform vec3 P;uniform float L;varying vec3 w;varying float wh;void main(){vec4 p=modelMatrix*vec4(position,1.);float D=length(position.xz);
    float calmR=mix(1.,smoothstep(3.,26.,distance(p.xz,P.xz)),smoothstep(16.,4.,P.y-L));                                      // ผิวน้ำราบรอบเท้าผู้เล่น
-   wh=waves(p.xz).x*calmR;p.y+=wh*smoothstep(520.,80.,D);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+   wh=waves(p.xz).x*calmR;p.y+=wh*smoothstep(560.,80.,D);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`precision highp float;varying vec3 w;varying float wh;uniform float L,k;uniform vec3 fogC,P,V,a,b,s,R[${RUINS.length}];${NOISE}${WAVES}
   float fb(vec2 p){return ns(p+vec2(t*.5,t*.22))*.55+ns(p*2.13-vec2(t*.42,-t*.6))*.3+ns(p*4.4+vec2(-t*.9,t*.5))*.15;}
-  void main(){vec2 p=w.xz;float rr=length(p);if(rr>735.)discard;
-   float D=distance(w,cameraPosition),near=smoothstep(260.,20.,D),dk=max(smoothstep(230.,480.,rr)*.6,k);
+  void main(){vec2 p=w.xz;float rr=length(p);if(rr>1088.)discard;
+   float D=distance(w,cameraPosition),near=smoothstep(260.,20.,D),dk=max(smoothstep(430.,760.,rr)*.6,k);
    vec3 W=waves(p);vec2 g=W.yz;float e=.22+D*.004,f0=fb(p*.42);
    g+=vec2(fb((p+vec2(e,0.))*.42)-f0,fb((p+vec2(0.,e))*.42)-f0)/e*mix(.25,.62,near);
    vec3 n=normalize(vec3(-g.x,1.,-g.y));n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,650.,D)*.72));
@@ -71,16 +72,16 @@ const sea=new T.Mesh(seaG,new T.ShaderMaterial({side:T.DoubleSide,
    c+=vec3(1.,.80,.52)*(pow(rs,900.)*12.*near+pow(rs,mix(60.,190.,near))*1.1+pow(rs,14.)*.10)*sunK;
    float fo=ns(p*1.7+t*.4)*.6+ns(p*4.1-t*.7)*.4;
    float foam=smoothstep(.62,1.25,W.x+fo*.5)*smoothstep(.45,.7,fo)*.55*near;
-   float sh=smoothstep(13.,0.,abs(rr-59.-sin(atan(p.y,p.x)*9.)*2.5))*smoothstep(.30,.62,fo+.14*sin(rr*.8-t*1.7));                 // ฟองรอบหินใต้เกาะ
+   float sh=smoothstep(13.,0.,abs(rr-150.-sin(atan(p.y,p.x)*9.)*2.5))*smoothstep(.30,.62,fo+.14*sin(rr*.8-t*1.7));                 // ฟองรอบหินใต้เกาะ
    for(int i=0;i<${RUINS.length};i++){float q=distance(p,R[i].xy)-R[i].z*1.08;sh=max(sh,smoothstep(9.,0.,abs(q))*smoothstep(.32,.62,fo+.16*sin(q*1.3-t*2.)));}
    foam=max(foam,sh*.85);c=mix(c,mix(vec3(.78,.86,.88),vec3(.16,.19,.32),dk),foam);
    float q=distance(p,P.xz),nr=smoothstep(7.,0.,P.y-L);c+=vec3(.35,.5,.55)*nr*smoothstep(1.2,0.,abs(q-3.-ns(p+t*4.)*1.6))*.8;
-   c=mix(mix(lin(fogC),c,exp(-D*D*.0000032)),lin(V),smoothstep(520.,690.,rr));gl_FragColor=vec4(c,1.);}`}));
+   c=mix(mix(lin(fogC),c,exp(-D*D*.0000016)),lin(V),smoothstep(860.,1060.,rr));gl_FragColor=vec4(c,1.);}`}));
 sea.position.y=CFG.sea;sea.renderOrder=8;sea.frustumCulled=false;scene.add(sea);
 
 /* ===== ม่านหมอก The Veil: เดินรังสีผ่านชั้นหมอกหลายชั้น ให้มีความลึกจริงเมื่อบินผ่าน ===== */
 {
-  const m=new T.Mesh(new T.CylinderGeometry(725,712,330,72,1,true),new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,uniforms:{t:uT,N:uMarch,K:skyU.k},
+  const m=new T.Mesh(new T.CylinderGeometry(1085,1070,380,96,1,true),new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,uniforms:{t:uT,N:uMarch,K:skyU.k},
     vertexShader:`varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader:`precision highp float;varying vec3 w;uniform float t,K;uniform int N;${NOISE}
     void main(){vec3 rd=normalize(cameraPosition-w);float stp=96./float(N),T=1.;vec3 C=vec3(0.);
@@ -97,11 +98,11 @@ sea.position.y=CFG.sea;sea.renderOrder=8;sea.frustumCulled=false;scene.add(sea);
 /* ===== ชั้นเมฆรอบเกาะ: impostor ปุยเมฆรับแสงแดด หมุนวนช้าๆ เว้นระดับเส้นทางบินไปลานประลอง ===== */
 {
   let sd=88;const r2=()=>(sd=sd*16807%2147483647)/2147483647,rr=(x,y)=>x+(y-x)*r2(),L=[];
-  for(let i=0;i<44;i++){const lo=i%3,a=i*2.4+rr(-.3,.3),R=lo===0?rr(150,240):rr(230,520),y=lo===0?rr(-31,-14):lo===1?rr(-30,-8):rr(95,170),s=lo===2?rr(48,95):rr(30,62);L.push(mx(Math.sin(a)*R,y,Math.cos(a)*R,0,s,s*rr(.34,.5),s))}
+  for(let i=0;i<64;i++){const lo=i%3,a=i*2.4+rr(-.3,.3),R=lo===0?rr(300,420):rr(380,860),y=lo===0?rr(-31,-14):lo===1?rr(-30,-8):rr(110,210),s=lo===2?rr(70,140):rr(44,90);L.push(mx(Math.sin(a)*R,y,Math.cos(a)*R,0,s,s*rr(.34,.5),s))}
   const m=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:uT,s:skyU.s,k:skyU.k,a:skyU.a},
     vertexShader:`varying vec2 p,ld;varying float id,fd;uniform float t;uniform vec3 s;void main(){p=position.xy;id=instanceMatrix[3].x*.13+instanceMatrix[3].z*.07;
      float a=t*.0035,c=cos(a),z=sin(a);vec3 o=instanceMatrix[3].xyz;o.xz=mat2(c,z,-z,c)*o.xz;vec4 m=viewMatrix*vec4(o,1.);m.xy+=p*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-     ld=normalize((viewMatrix*vec4(s,0.)).xy+1e-4)*.22;fd=smoothstep(14.,70.,-m.z)*exp(-dot(m.xyz,m.xyz)*2.2e-6);gl_Position=projectionMatrix*m;}`,
+     ld=normalize((viewMatrix*vec4(s,0.)).xy+1e-4)*.22;fd=smoothstep(14.,70.,-m.z)*exp(-dot(m.xyz,m.xyz)*1.1e-6);gl_Position=projectionMatrix*m;}`,
     fragmentShader:`precision highp float;varying vec2 p,ld;varying float id,fd;uniform float t,k;uniform vec3 a;${NOISE}
      float fb(vec2 q){return ns(q)*.52+ns(q*2.2+5.)*.28+ns(q*4.7)*.14+ns(q*9.6)*.06;}
      float den(vec2 q){float r=length(q*vec2(1.,q.y<0.?1.55:1.08));return 1.-r+(fb(q*vec2(2.6,1.7)+id+t*.012)-.5)*1.25;}
@@ -112,17 +113,21 @@ sea.position.y=CFG.sea;sea.renderOrder=8;sea.frustumCulled=false;scene.add(sea);
   L.forEach((q,i)=>m.setMatrixAt(i,q));m.frustumCulled=false;m.renderOrder=-4;scene.add(m);
 }
 // ไล่เฉดสามช่วง: สถาบันสว่าง → ฟ้าหม่น (ลานประลอง) → The Veil มืด
-const MOOD=[[0x8cc0ea,0x1c5fb4],[0x86a3b6,0x213b4e],[0x2b3658,0x0a0f22]].map(([a,b])=>({a:raw(a),b:raw(b),f:new T.Color(a)})),DENS=[.0015,.0021,.0034];
+const MOOD=[[0x8cc0ea,0x1c5fb4],[0x86a3b6,0x213b4e],[0x2b3658,0x0a0f22]].map(([a,b])=>({a:raw(a),b:raw(b),f:new T.Color(a)})),DENS=[.0010,.0013,.0024];
+const RED=[raw(0xc4685a),raw(0x4a1a2c),new T.Color(0xb06a62),new T.Color(.05,.004,.004)];
 const lamps=scene.children.filter(q=>q.isLight).map(q=>[q,q.intensity]),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function tintSky(x,z){
-  const d=Math.hypot(x,z),k=sm((d-170)/160),arena=1-sm((Math.hypot(x-ARENA.x,z-ARENA.z)-ARENA.zone)/110),v=sm((d-290)/150)*(1-arena);
+  const d=Math.hypot(x,z),k=sm((d-350)/200),arena=1-sm((Math.hypot(x-ARENA.x,z-ARENA.z)-ARENA.zone)/110),v=sm((d-520)/170)*(1-arena);
   const mix3=(o,p)=>o.copy(MOOD[0][p]).lerp(MOOD[1][p],k).lerp(MOOD[2][p],v);
   mix3(skyU.a.value,'a');mix3(skyU.b.value,'b');mix3(scene.fog.color,'f');fogC.value.copy(skyU.a.value);
   scene.fog.density=DENS[0]+(DENS[1]-DENS[0])*k+(DENS[2]-DENS[1])*v;skyU.k.value=v;skyU.k2=k*.5;sea.position.x=x;sea.position.z=z;skyU.g.value.set(-x,0,-z).normalize();
-  for(const[l,i]of lamps)l.intensity=i*(1-.5*v)*(1-.12*k);
+  const al=mood.alert;if(al>0){skyU.a.value.lerp(RED[0],al*.72*(1-v));skyU.b.value.lerp(RED[1],al*.75*(1-v));scene.fog.color.lerp(RED[2],al*.6*(1-v))} // ไซเรน: ท้องฟ้าแดงฉุกเฉิน
+  if(mood.vault){scene.fog.color.setRGB(.012,.02,.035).lerp(RED[3],mood.vred*.8);scene.fog.density=.0085;skyU.k.value=1}
+  for(const[l,i]of lamps)l.intensity=mood.vault?(l.isHemisphereLight?i*(.35+.75*mood.lit):0):i*(1-.5*v)*(1-.12*k)*(1-.3*al*(1-v));
 }
 
-let rune;
+let rune,stoneMat;
+let erode;
 /* ===== ลานประลองลอยฟ้า ===== */
 const pillars=[];
 {
@@ -168,7 +173,7 @@ const pillars=[];
     m.customProgramCacheKey=()=>'ruin'+float;return m};
   // บิดผิวด้วยค่าจากตำแหน่ง เพื่อให้ตะเข็บตรงกัน
   const hash=(x,y,z)=>{const v=Math.sin(Math.round(x*50)*12.98+Math.round(y*50)*78.23+Math.round(z*50)*37.72)*43758.5;return v-Math.floor(v)};
-  const erode=(g,k,bite)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,z);if(l<.3)continue;const n=hash(x,y,z),q=1-k*n-(n>.8?bite:0);p.setX(i,x*q);p.setZ(i,z*q)}g.computeVertexNormals();return g};
+  erode=(g,k,bite)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,z);if(l<.3)continue;const n=hash(x,y,z),q=1-k*n-(n>.8?bite:0);p.setX(i,x*q);p.setZ(i,z*q)}g.computeVertexNormals();return g};
   const shaft=[],cap=[],band=[],stub=[],debris=[],mist=[];let sd=4242;const r2=()=>(sd=sd*16807%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*r2();
   RUINS.forEach(([x,z,top,r],i)=>{const h=top-CFG.sea;
     shaft.push(mx(x,CFG.sea+h/2,z,i*1.3,r,h,r));cap.push(mx(x,top-1.5,z,i*.9,r*1.25,3,r*1.25));
@@ -178,7 +183,7 @@ const pillars=[];
     for(let k=0;k<16;k++){const a=rr(0,6.28),d=r*rr(1.5,2.7),s=rr(.4,1.9);debris.push(mx(x+Math.sin(a)*d,top-rr(-14,h*.6),z+Math.cos(a)*d,a,s,s*rr(.6,1.5),s,rr(0,3),rr(0,3)))}
     mist.push(mx(x,CFG.sea+1.6,z,i,r*5,r*5,1,-Math.PI/2));mist.push(mx(x,CFG.sea+7,z,i+2,r*3.4,r*3.4,1,-Math.PI/2));
     addCyl(x,z,r*.95,CFG.sea,top-3);addCyl(x,z,r*1.25,top-3,top)});
-  const still=stone(false);
+  const still=stoneMat=stone(false);
   inst(erode(new T.CylinderGeometry(.9,1.17,1,18,14),.14,.12),still,shaft);inst(erode(new T.CylinderGeometry(1,.94,1,20,2),.07,.03),still,cap);
   inst(erode(new T.CylinderGeometry(.8,1,1,7,3),.2,.1),still,stub);inst(new T.DodecahedronGeometry(1,0),stone(true),debris);
   rune=new T.MeshBasicMaterial();inst(new T.TorusGeometry(1,.022,5,40,4.1),rune,band);
@@ -198,9 +203,9 @@ const pillars=[];
   motes.frustumCulled=false;motes.onBeforeRender=r=>{H.value=r.getDrawingBufferSize(vp).y*.85};scene.add(motes);
 }
 /* ===== เส้นไฟนำทาง: ปลายรันเวย์ → ลานประลอง ===== */
-const guideN=28,guide=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial(),guideN);
+const guideN=34,guide=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial(),guideN);
 {
-  const o=new T.Object3D(),a=V(178,1,-35),b=V(ARENA.x-ARENA.zone*.55,ARENA.y+1,ARENA.z),p=V(),c=new T.Color();
+  const o=new T.Object3D(),a=V(RUNWAY.x1+6,1,-35),b=V(ARENA.x-ARENA.zone*.55,ARENA.y+1,ARENA.z),p=V(),c=new T.Color();
   for(let i=0;i<guideN;i++){p.lerpVectors(a,b,i/(guideN-1));o.position.copy(p);o.updateMatrix();guide.setMatrixAt(i,o.matrix);guide.setColorAt(i,c.setRGB(1,1,1))}
   guide.computeBoundingSphere();scene.add(guide);
 }
@@ -208,4 +213,4 @@ const gc=new T.Color();
 function stepWorld(t){for(let i=0;i<guideN;i++){const k=.25+Math.max(0,Math.sin(t*4-i*.6))**6*2.6;guide.setColorAt(i,gc.setRGB(.35*k,.8*k,k))}guide.instanceColor.needsUpdate=true;
   const p=.55+.45*Math.sin(t*.9);rune.color.setRGB(.55*p+.15,.4*p+.12,1.9*p+.3)}
 
-export {skyU,blocked,pillars,ground,seaPos,sky,tintSky,stepWorld};
+export {stoneMat,erode,skyU,blocked,pillars,ground,seaPos,sky,tintSky,stepWorld};

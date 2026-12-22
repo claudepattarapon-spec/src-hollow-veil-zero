@@ -1,12 +1,13 @@
 // ประกอบนักบินเป็นวัตถุ pilot
 import {U,damp,leanG,rig,clamp,PI,SC} from './shared.js';
-import {S,deployTick,stowTick,wp,placePieces,col,SET,hot,hooks,deploy,stow,skip} from './transform.js';
+import {S,deployTick,stowTick,wp,placePieces,col,SET,hot,hooks,deploy,stow,skip,reset} from './transform.js';
 import {target,cur,tg,applyPose,swordCut,swordRest,v1,v2,tipO,jetO,muzO} from './animation.js';
 import {sword,M,bladeM,brace,P,ch,chM} from './armor.js';
 import {root,B,hex} from './body.js';
 import {haloM,flowU,waves,spk,NS,sv,flow} from './vfx.js';
 import {skinM} from './head.js';
 import {shot} from './cutscene.js';
+import {H} from './human.js';
 import {scene} from '../renderer.js';
 
 /* c = สถานะจากเกม */
@@ -25,6 +26,7 @@ function update(dt,c){
   S.drop=damp(S.drop||0,free?.17*Math.max(c.land*(S.mode=='suit'?1:.7),0):0,18,dt);root.position.y=S.hover+(S.idle||0)*(Math.sin(Tm*1.7)*.055+Math.sin(Tm*.9)*.02)-(S.mode=='suit'?S.drop:0);
   // ให้เท้าแตะพื้นพอดีตอนยังไม่ลอย
   if(S.hover<.06&&(!free||c.air<.5)){rig.updateMatrixWorld(true);const y=Math.min(wp(B.ftL,v1).y,wp(B.ftR,v2).y)-.088;root.position.y-=y*(1-S.hover/.06)*(free?1-c.air*2:1)}
+  if(S.mode=='pilot')root.position.y+=H.bob;
   if(S.mode=='suit'){S.flame=clamp(c.pw*.46,0,.85)}
   // ปีกลู่ตามความเร็ว / ครีบทองเรืองตามแรงขับ
   {const suit=S.mode=='suit';S.sw=damp(S.sw,suit?clamp(c.lunge?1:c.mv*(.22+.78*c.air)):0,c.lunge?14:5,dt);S.flare=damp(S.flare||0,suit?Math.max(c.brake,c.take*.9,c.land*.6,c.air*Math.max(0,-c.up)*.55):0,10,dt);S.jet=damp(S.jet||1,suit?1+1.9*clamp((c.pw-1)/.6)+.55*c.cruise+.5*S.od:1,c.pw>1.3?18:5,dt);S.idle=damp(S.idle||0,suit?c.air*(1-clamp(c.mv*1.6)):0,4,dt);S.boost=damp(S.boost,suit?clamp((c.pw-.55)/.9):0,8,dt)}
@@ -43,5 +45,5 @@ function update(dt,c){
   hex.visible=U.hex.value>=0;waves.forEach(w=>{if(w.k<1){w.k=Math.min(1,w.k+dt*w.v);w.material.uniforms.uK.value=w.k;w.visible=w.k<1}});
   {const a=spk.geometry.attributes;let any=false;for(let i=0;i<NS;i++){const l=a.l.getX(i);if(l<=0)continue;any=true;sv[i].multiplyScalar(1-2.2*dt);sv[i].y-=1.1*dt;a.position.setXYZ(i,a.position.getX(i)+sv[i].x*dt,a.position.getY(i)+sv[i].y*dt,a.position.getZ(i)+sv[i].z*dt);a.l.setX(i,Math.max(0,l-dt*1.5))}spk.visible=any;if(any)a.position.needsUpdate=a.l.needsUpdate=true}
 }
-export const pilot={rig,S,hooks,deploy,stow,skip,update,shot,tips:tipO,jets:jetO,uPx:[flow,spk],glow:col.glow,muzzle:v=>muzO.getWorldPosition(v),SC};
+export const pilot={brace,reset,human:H,rig,S,hooks,deploy,stow,skip,update,shot,tips:tipO,jets:jetO,uPx:[flow,spk],glow:col.glow,muzzle:v=>muzO.getWorldPosition(v),SC};
 pilot.rig.rotation.order='YXZ';pilot.rig.scale.setScalar(pilot.SC);scene.add(pilot.rig);

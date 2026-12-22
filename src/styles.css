@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 .bar i{display:block;height:11px;background:#0b1a24a6;transform:skewX(-24deg);overflow:hidden}
 .bar b{display:block;height:100%;width:100%;transform-origin:0 0;background:var(--c)}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#kills{font-size:13px;color:#dbe7ec}
+#tally{font-size:13px;color:#dbe7ec}
 #radio{left:var(--l);top:calc(var(--t) + 78px);width:min(64vw,290px);display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:8px 12px 8px 8px;background:#0b1a24d9;text-shadow:none;transition:opacity .2s;opacity:0}
 #radio.on{opacity:1}
 #radio svg{width:44px;height:44px;background:#1d3442;display:block}
@@ -87,7 +87,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #compass{left:50%;top:max(4px,env(safe-area-inset-top));transform:translateX(-50%);width:min(94vw,560px);height:54px;background:linear-gradient(90deg,#0b1a2400,#0b1a2499 15%,#0b1a2499 85%,#0b1a2400);overflow:hidden}
 #compass span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #compass .dir{top:0;font-size:12px;color:var(--veil)}
-#compass .mark{font-size:11px;line-height:13px}
+#compass .mark{font-size:10px;line-height:11px}
 #zone{left:var(--l);top:calc(var(--t) + 62px);font-size:13px;letter-spacing:.06em;padding:3px 10px;background:#0b1a24cc;border-left:3px solid var(--sh);opacity:0}
 #zone[data-z=combat]{border-color:var(--hot)}#zone[data-z=veil]{border-color:#a88aff}
 #radio{top:calc(var(--t) + 126px)}
@@ -124,3 +124,26 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2
 #card p{margin:6px 0 0;font-weight:400;font-size:16px;max-width:40ch}
 .cine #bars::before,.cine #bars::after{height:9vh}
 .cine #hud,.cine #ctl,.cine #tb,.cine #tune,.cine #modes,.cine #nav,.cine #bAct,.cine #obj,.cine #goal,.cut #obj,.cut #goal{visibility:hidden}
+
+#dlg{background:linear-gradient(#000000d9,#05090fe8);border:1px solid #c79c45;box-shadow:0 0 0 1px #000,0 0 0 2px #4fc2ff66,0 12px 40px #000a}
+#dlgWho{display:block;margin-bottom:6px;font-size:17px;font-weight:700}
+#dlgOpts button{border-color:#c79c4588;background:#c79c451a}
+#dlgOpts button:active{background:#c79c4555}
+.lore{line-height:1.55;padding-bottom:6px}.lore b{color:var(--sh)}
+#fade{position:fixed;inset:0;z-index:19;background:#000;opacity:0;pointer-events:none}
+#banner{left:0;right:0;top:36%;text-align:center;font-size:clamp(22px,5.4vw,40px);font-weight:700;color:#ff6a5a}
+#banner small{display:block;font-size:.45em;color:var(--ink)}
+#boss{left:50%;bottom:calc(var(--b) + 6px);transform:translateX(-50%);width:min(44vw,420px);text-align:center;font-size:13px}
+#boss i{display:block;height:8px;margin-top:3px;background:#0b1a24b0;border:1px solid #ff6a5a88}#boss i b{display:block;height:100%;background:#ff4a5c;transform-origin:0 0}
+@media (orientation:portrait){#boss{bottom:auto;top:calc(var(--t) + 134px);width:78vw}}
+#bStory{display:block;width:100%;min-height:46px;margin-bottom:10px;background:#c79c4533;border:1px solid var(--en);color:var(--en);font-weight:700}
+#compass.indoor .mark,#compass.indoor .dir:not(.goal){visibility:hidden}
+/* ล็อกตามเนื้อเรื่อง */
+.lock-suit #bDep,.lock-suit #bOD,.lock-suit #bFire,.lock-suit #bSlash,.lock-suit #bLock,.lock-suit #arc,.lock-suit #enRow,.lock-od #bOD{display:none}
+.foot #ret{opacity:0!important}
+.lock-suit #bFly{right:8px;bottom:106px;width:96px;height:96px}.lock-suit #bDash{right:64px;bottom:0;width:98px;height:98px;font-size:17px!important}
+@keyframes hint{50%{box-shadow:0 0 26px 8px var(--en);transform:scale(1.08)}}
+.hint-deploy #modes{z-index:12}.hint-deploy #bDep{background:var(--en);color:var(--deep);clip-path:none;animation:hint 1s ease-in-out infinite;outline:3px solid #fff}
+.talk #pad,.talk #btns,.talk #modes,.talk #tb,.talk #nav,.talk #hud,.talk #obj,.talk #goal,.talk #tune{visibility:hidden}
+.cine #boss,.cut #boss,.talk #boss,.talk #banner{visibility:hidden}
+#btns button{white-space:nowrap}

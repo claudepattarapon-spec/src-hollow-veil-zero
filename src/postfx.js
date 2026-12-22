@@ -55,7 +55,7 @@ function draw(){bloom.enabled=$('blm').checked;composer.render()}
 let py=0,pp=0,live=false;
 const FX={speed:0,dash:0}; // ค่าที่กล้องและไอพ่นอ่านต่อ
 function stepPost(dt){
-  const u=speed.uniforms,on=running&&!calm&&!cutting(),k=tune.mblur,D=P.dashT>0||!!P.lunge,v=P.vel.length();
+  const u=speed.uniforms,on=running&&!calm&&!cutting(),k=tune.mblur,D=P.dashT>0||!!P.lunge||P.boostT>.3,v=P.vel.length();
   const s=on?clamp((v-14)/44,0,1):0;FX.speed=damp(FX.speed,s,s>FX.speed?6:4,dt);
   const p=on&&D?1:0;FX.dash=damp(FX.dash,p,p>FX.dash?26:5.5,dt);
   u.uSpeedRatio.value=FX.speed;u.uDashPulse.value=FX.dash;u.uOver.value=on?pilot.S.od*(.35+.65*FX.speed):0;u.uBlur.value=k;

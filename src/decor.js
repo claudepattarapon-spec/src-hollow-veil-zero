@@ -43,7 +43,7 @@ const VS=`varying vec2 u;varying vec3 lp;varying float far;void main(){u=uv;lp=p
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
-vec4 m=modelViewMatrix*p;far=exp(-dot(m.xyz,m.xyz)*3e-6);gl_Position=projectionMatrix*m;}`;
+vec4 m=modelViewMatrix*p;far=exp(-dot(m.xyz,m.xyz)*1.3e-6);gl_Position=projectionMatrix*m;}`;
 const light=(body,uniforms={},opt={})=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{t:uT,...uniforms},vertexShader:VS,
   fragmentShader:`precision highp float;varying vec2 u;varying vec3 lp;varying float far;uniform float t;${Object.keys(uniforms).map(k=>uniforms[k].glsl).join('')}
 float h1(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}

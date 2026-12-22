@@ -32,7 +32,7 @@ function stepCam(dt,rt){
   view.shake=Math.max(view.shake-rt*2.2,0);const jit=!calm&&(P.flying||P.dashT>0)?.012+.035*clamp(hs/90,0,1):0,s=view.shake*view.shake*1.6+jit;cam.position.x+=rnd(-s,s);cam.position.y+=rnd(-s,s);
   _c.copy(cam.position).add(dir);cam.lookAt(_c);cam.rotateZ(clamp(P.lx,-1.4,1.4)*.028);
   // Dynamic FOV แนวนอน 62° → บินเร็ว 82° → แดช/Overdrive 102° (แนวตั้งเริ่ม 76°) ยืดเร็ว หุบช้า
-  const base=H>W?76:62,D=P.dashT>0||P.lunge,sr=clamp((hs-14)/32,0,1),od=pilot.S.od*sr;
+  const base=H>W?76:62,D=P.dashT>0||P.lunge||P.boostT>.2,sr=clamp((hs-14)/32,0,1),od=pilot.S.od*sr;
   const wt=calm?0:(D?(H>W?28:40):Math.max(sr*(H>W?14:20),od*(H>W?26:38)))*tune.vfov;view.warp=damp(view.warp||0,wt,wt>(view.warp||0)?(D?11:3.2):2.6,rt);
   cam.fov=Math.min(base+view.fov*.25+view.warp,104);cam.updateProjectionMatrix();
 }
@@ -51,6 +51,7 @@ function follow(rt){
 let cine=null;const ciP=V(),ciT=V();
 function playCine(keys,dur,done){if(calm){done?.();return}
   cine={p:new T.CatmullRomCurve3(keys.map(k=>V(...k[1]))),l:new T.CatmullRomCurve3(keys.map(k=>V(...k[2]))),dur,t:0,done,at:performance.now()};ui.modal=true;document.body.classList.add('cine')}
+function cancelCine(){cine=null;document.body.classList.remove('cine')}
 function endCine(){const d=cine.done;cine=null;ui.modal=false;document.body.classList.remove('cine');d?.()}
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function stepCine(rt){if(!cine)return;cine.t+=rt;const k=cine.t/cine.dur;if(k>=1){endCine();return}
@@ -58,4 +59,21 @@ function stepCine(rt){if(!cine)return;cine.t+=rt;const k=cine.t/cine.dur;if(k>=1
   const w=1-smooth((cine.t-cine.dur+1.3)/1.3);cam.updateMatrixWorld();csT.set(0,0,-40).applyMatrix4(cam.matrixWorld).lerp(ciT,w);cam.position.lerp(ciP,w);cam.lookAt(csT);cam.fov+=((H>W?60:44)-cam.fov)*w;cam.updateProjectionMatrix()}
 for(const n of['pointerdown','keydown'])addEventListener(n,e=>{if(!cine||e.repeat)return;e.stopImmediatePropagation();e.preventDefault();if(performance.now()-cine.at>500)cine.t=Math.max(cine.t,cine.dur-1.3)},true);
 
-export {playCine,stepCine,stepCam,cutCam,stepFx,camT};
+/* ===== กล้องสนทนา: สลับมุมข้ามไหล่ / มุมกว้าง / รับหน้า พร้อมดันเข้าช้าๆ ===== */
+const tk={on:false,p:V(),shot:0,t:0,w:0},tD=V(),tS=V(),tP=V(),tL=V(),cP=V(),cL=V();
+function setTalk(p,next){if(!p){tk.on=false;return}if(!tk.on){tk.p.copy(p);tk.shot=0;tk.t=0;tk.cut=true}if(next){tk.shot++;tk.t=0;tk.cut=true}tk.on=true}
+function stepTalkCam(rt){
+  tk.w=tk.on?Math.min(1,tk.w+rt*2.2):Math.max(0,tk.w-rt*2.6);if(tk.w<=0)return;tk.t+=rt;
+  const head=_c.copy(P.pos);head.y+=4.5;tD.subVectors(tk.p,head).setY(0);const L=Math.max(tD.length(),3);tD.normalize();tS.set(-tD.z,0,tD.x);const k=1-.10*(1-Math.exp(-tk.t*.35)),n=tk.shot%3;
+  const su=pilot.S.mode==='suit';
+  if(su){ // สวมเกราะ: ปีกกว้าง ใช้มุมไกลที่เห็นทั้งตัว
+    if(n===1){tP.copy(head).addScaledVector(tD,10*k).addScaledVector(tS,7.5);tP.y+=1.6;tL.copy(head)}else{tP.lerpVectors(head,tk.p,.4).addScaledVector(tS,(n?-1:1)*(L*.5+12)*k).addScaledVector(tD,-3);tP.y+=2.4;tL.lerpVectors(head,tk.p,.45)}}
+  else if(n===0){tP.copy(head).addScaledVector(tD,-4.4*k).addScaledVector(tS,2.3);tP.y+=.7;tL.copy(tk.p)}
+  else if(n===1){tP.copy(tk.p).addScaledVector(tD,2.6*k).addScaledVector(tS,2.0);tP.y+=.35;tL.copy(head)}
+  else{tP.lerpVectors(head,tk.p,.5).addScaledVector(tS,-(L*.55+5.5)*k);tP.y+=.9;tL.lerpVectors(head,tk.p,.5)}
+  tL.y-=(su?2.6:L>9?.9:1.25)*(H>W?.9:1); // เผื่อที่ให้กล่องบทพูดด้านล่าง
+  if(solidAt(tP)){tP.copy(head).addScaledVector(tD,-2.4).addScaledVector(tS,1.4);tP.y+=1;tL.copy(tk.p)}
+  if(tk.cut||calm){cP.copy(tP);cL.copy(tL);tk.cut=false}else{const q=1-Math.exp(-6*rt);cP.lerp(tP,q);cL.lerp(tL,q)}
+  const w=smooth(tk.w);cam.updateMatrixWorld();csT.set(0,0,-14).applyMatrix4(cam.matrixWorld).lerp(cL,w);cam.position.lerp(cP,w);cam.lookAt(csT);cam.fov+=((H>W?52:36)-cam.fov)*w;cam.updateProjectionMatrix()}
+
+export {cancelCine,setTalk,stepTalkCam,playCine,stepCine,stepCam,cutCam,stepFx,camT};

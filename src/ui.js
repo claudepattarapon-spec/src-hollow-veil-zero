@@ -4,7 +4,7 @@ import {$,_a,_b,clamp,rnd} from './core.js';
 import {A} from './audio.js';
 import {cam} from './renderer.js';
 import {W,H,P,running,time} from './state.js';
-import {foes,nearest} from './combat.js';
+import {foes,nearest,boss} from './combat.js';
 import {suited} from './suit.js';
 import {CFG,TUNE,tune} from './config.js';
 
@@ -24,8 +24,9 @@ function hud(dt){
   const a=$('alert'),k=P.down>0?'d'+Math.ceil(P.down):P.hot>0?'h'+P.hot.toFixed(1):'';if(a.dataset.k!==k){a.dataset.k=k;a.innerHTML=P.down>0?`เกราะแตก<small>รีบูตใน ${Math.ceil(P.down)}</small>`:P.hot>0?`OVERHEAT<small>${P.hot.toFixed(1)} วิ</small>`:''}
   hurtT=Math.max(hurtT-dt*2.4,0);$('hurt').style.opacity=Math.max(hurtT*.9,P.sh<20&&running?.35+Math.sin(time*6)*.12:0);
   hitT=Math.max(hitT-dt*6,0);$('hitm').setAttribute('opacity',hitT.toFixed(2));$('ret').style.opacity=P.lock?0:1;
+  $('boss').hidden=boss.hp<=0;if(boss.hp>0)$('bossB').style.transform=`scaleX(${boss.hp/boss.max})`;
   for(const f of foes){const s=project(f.pos);f.mk.style.display=f.hp>0&&(s.off||f!==P.lock)?'':'none';f.mk.style.transform=`translate(${s.x}px,${s.off?s.y:Math.max(s.y-34,20)}px) rotate(${s.off?s.a:Math.PI}rad)`}
-  const L=$('lock');L.hidden=!P.lock;if(P.lock){const s=project(P.lock.pos),d=P.lock.pos.distanceTo(P.pos),z=clamp(2300/d,46,130)*(1+hitT*.12);L.style.transform=`translate(${s.x}px,${s.y}px)`;L.style.width=L.style.height=z+'px';L.style.margin=-z/2+'px';$('lockD').setAttribute('transform',`rotate(${time*50%360} 50 50)`);$('lkH').style.transform=`scaleX(${Math.max(P.lock.hp,0)/100})`;txt('lkT',Math.round(d)+' m')}
+  const L=$('lock');L.hidden=!P.lock;if(P.lock){const s=project(P.lock.pos),d=P.lock.pos.distanceTo(P.pos),z=clamp(2300/d,46,130)*(1+hitT*.12);L.style.transform=`translate(${s.x}px,${s.y}px)`;L.style.width=L.style.height=z+'px';L.style.margin=-z/2+'px';$('lockD').setAttribute('transform',`rotate(${time*50%360} 50 50)`);$('lkH').style.transform=`scaleX(${Math.max(P.lock.hp,0)/P.lock.max})`;txt('lkT',Math.round(d)+' m')}
   const near=P.lock||nearest();$('bSlash').classList.toggle('near',suited()&&!!near&&P.hot<=0&&near.pos.distanceTo(_a.copy(P.pos).setY(P.pos.y+3))<CFG.slashRange);
   for(const b of['bFly','bDash'])$(b).classList.toggle('off',P.hot>0||P.down>0);
   for(const b of['bFire','bSlash'])$(b).classList.toggle('off',!suited());

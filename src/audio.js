@@ -42,7 +42,7 @@ const A=(()=>{
     cut(){noise('highpass',3200,700,.7,.6,.3);tone('triangle',1500,170,.24,.28)},
     hit(){tone('triangle',760,260,.13,.08)},hurt(){tone('square',170,55,.24,.2);noise('lowpass',1500,200,.6,.45,.22)},
     boom(){noise('lowpass',1900,60,.8,.95,.9);tone('sine',130,30,.55,.6)},land(){noise('lowpass',520,70,.7,.6,.28);tone('sine',90,34,.4,.2)},
-    alarm(){tone('square',880,880,.09,.11);tone('square',620,620,.09,.13,.15)},ready(){tone('triangle',620,620,.14,.09);tone('triangle',990,990,.14,.16,.09)},deny(){tone('square',150,120,.09,.09)},
+    step(v){const k=Math.min(v/25,1);noise('lowpass',rnd(380,520)+k*260,90,.7,.07+k*.12,.07)},alarm(){tone('square',880,880,.09,.11);tone('square',620,620,.09,.13,.15)},ready(){tone('triangle',620,620,.14,.09);tone('triangle',990,990,.14,.16,.09)},deny(){tone('square',150,120,.09,.09)},
     radio(){for(let i=0;i<9;i++)noise('bandpass',rnd(1300,2800),rnd(1200,2600),3.2,rnd(.1,.34),rnd(.04,.2),i*.14+rnd(0,.07));tone('square',1400,1400,.05,.05);tone('square',1050,1050,.05,.06,1.45)}
   };
 })();

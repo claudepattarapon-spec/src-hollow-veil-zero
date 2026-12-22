@@ -16,7 +16,12 @@ import './postfx.js';
 import './compass.js';
 import './themes.js';
 import './interact.js';
-import './act1.js';
+import './npc.js';
+import './isles.js';
+import './deepveil.js';
+import './vault.js';
+import './shards.js';
+import './quest.js';
 import {setSize,W,H,slowT,setSlow,addTime,time,P,running,view,inp,setRunning} from './state.js';
 import {renderer,cam,pr,uT,setPr} from './renderer.js';
 import {uH,stepParts,flash,ribs,jets} from './fx.js';
@@ -27,12 +32,17 @@ import {cutting,pressDeploy,pressOD} from './suit.js';
 import {stepPlayer,pose} from './player.js';
 import {foes,stepFoe,stepShots,arcM,arc,orbs,hurt,setLock} from './combat.js';
 import {stepHex} from './barrier.js';
-import {stepCam,cutCam,stepFx,stepCine,camT} from './camera.js';
+import {stepCam,cutCam,stepFx,stepCine,stepTalkCam,camT} from './camera.js';
 import {seaPos,sky,tintSky,stepWorld} from './world.js';
 import {stepAcademy} from './academy.js';
 import {stepCompass} from './compass.js';
 import {stepInteract,use,points} from './interact.js';
-import {stepAct1,act1,RINGS} from './act1.js';
+import {stepNPC} from './npc.js';
+import {stepIsles,boosts} from './isles.js';
+import {stepVault} from './vault.js';
+import {stepShards,shards} from './shards.js';
+import {stepQuest,quest,chapter,freeRoam,STEPS,IX,travel} from './quest.js';
+import {mood,unlock} from './state.js';
 import {spawnWave,clearFoes} from './combat.js';
 import {ground} from './collision.js';
 import {A} from './audio.js';
@@ -49,11 +59,11 @@ function step(rt){
   let dt=rt;if(slowT>0){setSlow(slowT-rt);dt=rt*.08}addTime(dt);uT.value=time;
   const cs=cutting();
   if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepHex(dt)}
-  pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepParts(dt);stepFx(rt);
+  pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepTalkCam(rt);stepParts(dt);stepFx(rt);
   flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);arcM.opacity=Math.max(arcM.opacity-rt*4.2,0);arc.visible=arcM.opacity>0;arc.scale.addScalar(rt*2);
-  seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);
+  seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);stepNPC(rt,time);stepIsles(dt);stepVault(rt,time);stepShards(time);pilot.brace.visible=unlock.brace;
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
-  cam.updateMatrixWorld();stepPost(rt);stepShadow();stepEnv();if(running){hud(rt);stepCompass(rt);stepAct1(rt)}
+  cam.updateMatrixWorld();stepPost(rt);stepShadow();stepEnv();if(running){hud(rt);stepCompass(rt);stepQuest(rt)}
 }
 let last=0,fa=16,slow=0,fpsT=0;
 function loop(t){
@@ -66,13 +76,13 @@ function loop(t){
 const gfxUI=()=>{for(const b of $('gfx').children)b.setAttribute('aria-pressed',b.dataset.g===gfxMode())};
 function applyGfx(m){setGfx(m);gfxUI();setPr(Math.min(devicePixelRatio||1,q().pr));renderer.setPixelRatio(pr);build();resetShadow();resize()}
 for(const b of $('gfx').children)b.addEventListener('click',()=>{if(b.dataset.g!==gfxMode())applyGfx(b.dataset.g)});gfxUI();
-const game=window.game={FX,applyGfx,act1,RINGS,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
+const game=window.game={FX,applyGfx,quest,chapter,freeRoam,STEPS,IX,travel,boosts,shards,mood,unlock,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
 
 /* ===== เริ่มเกม ===== */
 $('go').textContent='แตะเพื่อเริ่ม';
 $('start').addEventListener('click',()=>{
   if(running)return;A.wake();setRunning(true);$('start').hidden=true;for(const i of['hud','ctl','tb','modes','nav'])$(i).hidden=false;
-  view.yaw=0;view.pitch=-.05;$('bFly').textContent='JUMP';$('bDash').textContent='RUN';camT.copy(P.pos);P.yaw=0;
+  view.pitch=-.05;camT.copy(P.pos);
   if(matchMedia('(pointer:coarse)').matches){try{const p=document.documentElement.requestFullscreen?.();p?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}}
   setTimeout(()=>A.ready(),120);
 });

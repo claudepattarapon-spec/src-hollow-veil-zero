@@ -2,7 +2,7 @@
 import {T} from './three.js';
 import {scene,mat,hdr,uT} from './renderer.js';
 import {addBox,addCyl} from './collision.js';
-import {ISLAND} from './layout.js';
+import {ISLAND,DORM,FOUNTAIN,TRAIN,RUNWAY} from './layout.js';
 import {later,flush,inst,mx,beam,BOX,archFrame,archPane,light,mark} from './decor.js';
 
 let seed=20261;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd();
@@ -21,9 +21,9 @@ add(new T.CylinderGeometry(R,R-4,4,64),M.grass,0,-2,0);
 const crag=(g,k)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,z);if(l<1)continue;
   const a=Math.atan2(x,z),n=Math.abs(Math.sin(a*5+y*.31)*Math.sin(a*11-y*.17)),q=1-k*n;p.setXYZ(i,x*q,y+(Math.sin(a*7)*k*14)*(Math.abs(y)<11?1:0),z*q)}g.computeVertexNormals();return g};
 add(crag(new T.CylinderGeometry(R-4,R*.62,24,56,3,true),.13),M.rock,0,-16,0);
-{const m=add(crag(new T.ConeGeometry(R*.62,48,40,5),.3),M.rock,0,-52,0);m.rotation.x=Math.PI}
+{const m=add(crag(new T.ConeGeometry(R*.62,90,48,7),.28),M.rock,0,-73,0);m.rotation.x=Math.PI}
 add(new T.TorusGeometry(R-.6,.18,5,128),M.glass,0,.12,0).rotation.x=Math.PI/2;
-addCyl(0,0,R,-14,0);addCyl(0,0,R*.6,-30,-14);
+addCyl(0,0,R,-14,0);addCyl(0,0,R*.6,-30,-14);addCyl(0,0,R*.5,-46,-30);
 /* ลานหน้าหอคอย + ทางเดิน */
 {const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),K=1024/72;g.fillStyle='#8d97a2';g.fillRect(0,0,1024,1024);g.translate(512,512);
   for(let r=0;r<12;r++)for(let i=0,n=12+r*8;i<n;i++){const v=(r*31+i*17)%13-6;g.fillStyle=`rgb(${146+v},${156+v},${168+v})`;g.beginPath();g.arc(0,0,(r+1)*3*K-1.5,i/n*6.283+.006,(i+1)/n*6.283-.006);g.arc(0,0,r*3*K+1.5,(i+1)/n*6.283-.006,i/n*6.283+.006,true);g.fill()}
@@ -33,7 +33,13 @@ addCyl(0,0,R,-14,0);addCyl(0,0,R*.6,-30,-14);
   const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;
   const m=new T.Mesh(new T.CircleGeometry(36,64),new T.MeshStandardMaterial({map:tx,roughness:.55,metalness:.15}));m.rotation.x=-Math.PI/2;m.position.set(0,.05,-14);scene.add(mark(m,true))}
 add(new T.TorusGeometry(24,.3,6,72),M.gold,0,.1,-14).rotation.x=Math.PI/2;add(new T.TorusGeometry(35.6,.12,5,96),M.glass,0,.1,-14).rotation.x=Math.PI/2;
-for(const[x,z,w,d]of[[30,-35,34,12],[0,-66,12,70],[-52,-14,46,10],[0,78,12,50]]){const p=add(new T.PlaneGeometry(w,d),M.stone,x,.03,z);p.rotation.x=-Math.PI/2}
+for(const[x,z,w,d]of[[34,-35,30,12],[0,-154,12,208],[-90,-14,116,12],[0,150,12,190],[150,-35,16,30],[60,-92,8,60]]){const p=add(new T.PlaneGeometry(w,d),M.stone,x,.03,z);p.rotation.x=-Math.PI/2}
+/* ลานย่อย: หอพัก สวนน้ำพุ ลานฝึก */
+for(const[x,z,r]of[[DORM.x,DORM.z,34],[FOUNTAIN.x,FOUNTAIN.z,21],[TRAIN.x,TRAIN.z,31]]){add(new T.CircleGeometry(r,56),M.stone,x,.045,z).rotation.x=-Math.PI/2;add(new T.TorusGeometry(r-.4,.12,5,80),M.glass,x,.1,z).rotation.x=Math.PI/2;add(new T.TorusGeometry(r*.72,.2,5,64),M.gold,x,.08,z).rotation.x=Math.PI/2}
+{const{x,z}=FOUNTAIN;cyl(x,0,z,6.4,6.4,1.1,M.white,24);add(new T.CylinderGeometry(5.8,5.8,.1,24),M.glass,x,1.12,z);cyl(x,1.1,z,1.2,.8,3.4,M.white,10);add(new T.CylinderGeometry(3,1.1,.7,20),M.white,x,4.7,z);add(new T.TorusGeometry(3,.12,5,32),M.gold,x,5.05,z).rotation.x=Math.PI/2;
+  const w=new T.Mesh(new T.CylinderGeometry(2.9,4.8,4,32,1,true),light(`float s=fract(u.x*40.)*.5+.5*sin(u.x*90.);c=vec3(.45,.8,1.)*pow(fract(u.y*1.5+t*1.1+s*.4),2.)*(.35+.4*s);`));w.position.set(x,3.1,z);scene.add(w);
+  const j=new T.Mesh(new T.ConeGeometry(.9,5,16,1,true),light(`c=vec3(.6,.9,1.1)*(.25+.5*fract(u.y*2.-t*2.))*(1.-u.y);`));j.position.set(x,7.4,z);scene.add(j)}
+{const{x,z}=TRAIN;for(let i=0;i<6;i++){const a=i*Math.PI/3+.5,X=x+Math.sin(a)*21,Z=z+Math.cos(a)*21;cyl(X,0,Z,.5,.4,4.4,M.dark,8);add(new T.TorusGeometry(1.3,.14,6,24),M.lamp,X,5.4,Z,a);add(new T.TorusGeometry(.6,.12,6,20),M.glass,X,5.4,Z,a)}}
 /* หอคอยสถาบัน: ไฮเทค-กอธิค ขาวตัดทอง-ฟ้า · ตัวชนเป็นทรงกระบอกชุดเดิม รายละเอียดเป็นงานภาพล้วน */
 const TW={x:0,z:34},spin=[];
 {const {x,z}=TW,E=Math.PI/8,dir=a=>[Math.sin(a),Math.cos(a)];
@@ -79,7 +85,8 @@ const TW={x:0,z:34},spin=[];
   const ray=new T.Mesh(new T.CylinderGeometry(1.1,1.1,170,12,1,true),light(`float e=pow(1.-u.y,1.6);c=vec3(.35,.8,1.)*e*(.42+.2*sin(u.y*60.-t*3.));`));ray.position.set(x,206,z);scene.add(ray)}
 
 /* เนินต่างระดับ + บันได (ขั้นละ 1.2 เดินขึ้นได้) */
-const TERR=[[-74,44,24,6],[72,48,24,4.8],[-62,-66,20,3.6]];
+const TERR=[[-74,44,24,6],[72,48,24,4.8],[-62,-66,20,3.6],[-150,135,30,6],[150,125,30,4.8],[-120,-165,28,4.8],[165,-165,28,6]];
+const CIRC=[[DORM.x,DORM.z,40],[FOUNTAIN.x,FOUNTAIN.z,24],[TRAIN.x,TRAIN.z,34]],clear=(x,z,w)=>!CIRC.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]+w)&&!(Math.abs(x-60)<6+w&&z>-124&&z<-58);
 for(const[x,z,r,h]of TERR){cyl(x,0,z,r,r,h,M.stone,20);add(new T.CircleGeometry(r-1.5,20),M.grass,x,h+.04,z).rotation.x=-Math.PI/2;
   const l=Math.hypot(x,z),ux=-x/l,uz=-z/l,n=Math.round(h/1.2);
   for(let i=1;i<n;i++){const d=r+(n-i)*2.2-.6;cyl(x+ux*d,0,z+uz*d,3.4,3.4,i*1.2,M.stone,8)}}
@@ -96,10 +103,11 @@ const winMat=c=>{const m=mat(c,.6,.1);m.onBeforeCompile=s=>{s.uniforms.uT=uT;
   m.envMapIntensity=1.1;m.customProgramCacheKey=()=>'win';return m};
 const bld=[];
 {const free=(x,z,w)=>Math.hypot(x,z)<R-10-w&&!(Math.hypot(x,z+14)<42+w)&&!(Math.hypot(x,z-34)<24+w)&&!(x>30-w&&z>-58-w&&z<-12+w)
-    &&!(Math.abs(x)<9+w)&&!(Math.abs(x)<58&&z>46-w&&z<92+w)&&!(x<-25&&Math.abs(z+14)<8+w)&&!TERR.some(t=>Math.hypot(x-t[0],z-t[1])<t[2]+w+8)&&!bld.some(b=>Math.abs(x-b.x)<w+b.w/2+4&&Math.abs(z-b.z)<w+b.d/2+4);
+    &&!(Math.abs(x)<9+w)&&clear(x,z,w)&&!(Math.abs(x)<58&&z>46-w&&z<92+w)&&!(x<-25&&Math.abs(z+14)<8+w)&&!TERR.some(t=>Math.hypot(x-t[0],z-t[1])<t[2]+w+8)&&!bld.some(b=>Math.abs(x-b.x)<w+b.w/2+4&&Math.abs(z-b.z)<w+b.d/2+4);
+  bld.push({x:DORM.x-46,z:DORM.z,y:0,w:14,d:50,h:24},{x:DORM.x,z:DORM.z+49,y:0,w:48,d:13,h:19},{x:DORM.x,z:DORM.z-49,y:0,w:48,d:13,h:19}); // หอพัก
   for(const[tx,tz,tr,th]of TERR)for(const[dx,dz]of[[-7,6],[8,-5]])bld.push({x:tx+dx,z:tz+dz,y:th,w:rr(8,11),d:rr(8,11),h:rr(9,20)});
-  for(let i=0;i<900&&bld.length<36;i++){const a=rr(0,6.283),r=rr(45,R-16),x=Math.sin(a)*r,z=Math.cos(a)*r,w=rr(9,16),d=rr(9,14);
-    if(free(x,z,Math.max(w,d)/2))bld.push({x,z,y:0,w,d,h:rr(8,28)})}
+  for(let i=0;i<6000&&bld.length<92;i++){const a=rr(0,6.283),r=Math.sqrt(rr(45*45,(R-16)**2)),x=Math.sin(a)*r,z=Math.cos(a)*r,w=rr(9,16),d=rr(9,14);
+    if(free(x,z,Math.max(w,d)/2))bld.push({x,z,y:0,w,d,h:rr(0,1)<.14?rr(32,46):rr(9,27)})}
   const g=new T.BoxGeometry(1,1,1),body=new T.InstancedMesh(g,winMat(0xa2adba),bld.length),roof=new T.InstancedMesh(g,M.dark,bld.length),trim=new T.InstancedMesh(g,M.gold,bld.length),o=new T.Object3D();
   bld.forEach((b,i)=>{const put=(m,y,w,h,d)=>{o.position.set(b.x,y,b.z);o.scale.set(w,h,d);o.updateMatrix();m.setMatrixAt(i,o.matrix)};
     put(body,b.y+b.h/2,b.w,b.h,b.d);put(trim,b.y+b.h+.25,b.w+.5,.5,b.d+.5);put(roof,b.y+b.h+.75,b.w-1.2,.5,b.d-1.2);
@@ -112,11 +120,11 @@ for(const s of[-1,1]){const x=-44+s*11,z=78;cyl(x,0,z,10,10,6,M.white,16);
   const d=add(new T.SphereGeometry(11,20,8,0,6.283,0,Math.PI/2),M.white,x,6,z);d.scale.set(1,.55,1.25);
   add(new T.TorusGeometry(11,.35,6,32,Math.PI),M.gold,x,6,z,Math.PI/2).scale.set(1.25,.58,1);addCyl(x,z,9,6,11)}
 /* ต้นไม้ */
-{const n=170,tr=new T.InstancedMesh(new T.CylinderGeometry(.3,.45,2.4,5),mat(0x5a4332,.95,0),n),lf=new T.InstancedMesh(new T.IcosahedronGeometry(2.1,0),mat(0xffffff,.95,0),n),o=new T.Object3D();let k=0;
+{const n=520,tr=new T.InstancedMesh(new T.CylinderGeometry(.3,.45,2.4,5),mat(0x5a4332,.95,0),n),lf=new T.InstancedMesh(new T.IcosahedronGeometry(2.1,0),mat(0xffffff,.95,0),n),o=new T.Object3D();let k=0;
   const put=(x,y,z,s)=>{o.position.set(x,y+1.2*s,z);o.scale.setScalar(s);o.updateMatrix();tr.setMatrixAt(k,o.matrix);o.position.y=y+3.4*s;o.scale.set(s,s*1.25,s);o.rotation.y=k;o.updateMatrix();lf.setMatrixAt(k,o.matrix);lf.setColorAt(k,leaf.setHex(LEAF[k*7%11]));k++};
   const leaf=new T.Color(),LEAF=[0x3f6f45,0x4c8050,0x35603f,0x5b8a4c,0x3f6f45,0xc98fa6,0x4c8050,0x35603f,0xd9b36a,0x47784a,0x3a6844];
-  for(let i=0;i<3000&&k<n;i++){const a=rr(0,6.283),r=rr(38,R-4),x=Math.sin(a)*r,z=Math.cos(a)*r;
-    if(!(x>28&&z>-60&&z<-10)&&Math.abs(x)>9&&Math.hypot(x,z+14)>40&&!(x<-25&&Math.abs(z+14)<8)&&Math.hypot(x,z-34)>22&&!(Math.abs(x+44)<26&&Math.abs(z-78)<18)&&!TERR.some(t=>Math.hypot(x-t[0],z-t[1])<t[2]+14)&&!bld.some(b=>Math.abs(x-b.x)<b.w/2+2.5&&Math.abs(z-b.z)<b.d/2+2.5))put(x,0,z,rr(.8,1.35))}
+  for(let i=0;i<9000&&k<n;i++){const a=rr(0,6.283),r=Math.sqrt(rr(38*38,(R-4)**2)),x=Math.sin(a)*r,z=Math.cos(a)*r;
+    if(!(x>28&&z>-60&&z<-10)&&Math.abs(x)>9&&clear(x,z,-1)&&Math.hypot(x,z+14)>40&&!(x<-25&&Math.abs(z+14)<8)&&Math.hypot(x,z-34)>22&&!(Math.abs(x+44)<26&&Math.abs(z-78)<18)&&!TERR.some(t=>Math.hypot(x-t[0],z-t[1])<t[2]+14)&&!bld.some(b=>Math.abs(x-b.x)<b.w/2+2.5&&Math.abs(z-b.z)<b.d/2+2.5))put(x,0,z,rr(.8,1.35))}
   tr.count=lf.count=k;for(const m of[tr,lf]){m.computeBoundingSphere();mark(m,true)}scene.add(tr,lf)}
 /* สะพานลอยฟ้า: เชื่อมเนินสองฝั่งเหนือหอคอยด้านหลัง บินลอดได้ */
 {const y=19,z=58;
@@ -131,17 +139,26 @@ for(const s of[-1,1]){const x=-44+s*11,z=78;cyl(x,0,z,10,10,6,M.white,16);
   inst(archFrame(3.5,3.6,.4,.6),M.white2,rib);inst(archFrame(3.08,3.6,.12,.3),M.glass,glo);
   add(new T.TorusGeometry(28.6,.22,6,48,Math.PI),M.glass,-1,0,z).scale.y=.6}
 /* ซุ้มประตูโค้งทางเข้าลาน */
-for(const[x,z,ry,r]of[[0,-78,0,16],[-74,-14,Math.PI/2,13],[148,-35,Math.PI/2,19]]){
+for(const[x,z,ry,r]of[[0,-78,0,16],[-74,-14,Math.PI/2,13],[RUNWAY.x1-4,-35,Math.PI/2,21],[0,-236,0,18],[DORM.x+40,-14,Math.PI/2,13]]){
   const y=x>ISLAND.r?.4:0;add(new T.TorusGeometry(r,1.5,8,40,Math.PI),M.white,x,y,z,ry);add(new T.TorusGeometry(r-1.8,.3,6,40,Math.PI),M.glass,x,y,z,ry);
   for(const s of[-1,1])addCyl(x+Math.cos(ry)*r*s,z-Math.sin(ry)*r*s,1.6,-2,y+4)}
-/* โรงเก็บหุ่น (เปิดด้าน +x ออกรันเวย์) */
-box(47,0,-35,2,14,30,M.dark);box(59,0,-49,22,14,2,M.white);box(59,0,-21,22,14,2,M.white);box(59,14,-35,26,1.6,32,M.white);
-for(const z of[-49,-21])box(70.2,0,z,.6,15.6,2.4,M.gold,false);
-for(const z of[-44,-35,-26])box(59,13.7,z,20,.25,1,M.glass,false);
-for(const z of[-45,-25])for(const x of[52,62])box(x,0,z,3,1.2,3,M.gold);
-/* รันเวย์ปล่อยตัว + ไฟวิ่ง */
-box(124,-2,-35,108,2.4,16,M.dark);const runN=34,run=new T.InstancedMesh(new T.BoxGeometry(1.6,.3,.7),new T.MeshBasicMaterial(),runN),rc=new T.Color();
-{const o=new T.Object3D();for(let i=0;i<runN;i++){o.position.set(72+(i>>1)*6.6,.55,-35+(i&1?7:-7));o.updateMatrix();run.setMatrixAt(i,o.matrix);run.setColorAt(i,rc.setRGB(1,1,1))}
+/* Grand Sky-Bridge: บันไดขั้นละ 1.2 → สะพานสูง 12 ม. → โรงเก็บหุ่น */
+{const z=-35,w=11,N=10,T0=2.4;for(let i=1;i<=N;i++){box(37+i*T0-T0/2,0,z,T0,i*1.2,w,i%2?M.white:M.stone);box(151-i*T0+T0/2,0,z,T0,i*1.2,w,i%2?M.white:M.stone)}
+  const x0=37+N*T0,x1=151-N*T0,cx=(x0+x1)/2,L=x1-x0;addBox(x0,x1,10.6,12,z-w/2,z+w/2);
+  for(const s of[-1,1]){box(cx,10.4,z+s*(w/2-.2),L,1.9,.5,M.white2,false);box(cx,12.3,z+s*(w/2-.2),L,.18,.3,M.gold,false);box(cx,11.2,z+s*(w/2+.1),L,.25,.12,M.glass,false)}
+  const deck=new T.Mesh(new T.BoxGeometry(L,1.3,w-1),light(`vec2 g=vec2(lp.x/3.,lp.z/2.5),f=abs(fract(g)-.5);float ln=smoothstep(.45,.5,max(f.x,f.y)),p=pow(fract(lp.x/42.-t*.5),6.);
+    c=mix(vec3(.05,.16,.25),vec3(.45,.85,1.),ln*.7+p*.6)*(1.+p*1.2);a=.7;`,{},{blending:T.NormalBlending}));deck.position.set(cx,11.35,z);scene.add(deck);
+  const rib=[],glo=[],pil=[];for(let x=x0+5;x<x1;x+=11){rib.push(mx(x,12,z,Math.PI/2));glo.push(mx(x,12,z,Math.PI/2));for(const s of[-1,1])pil.push(beam([x,0,z+s*8.5],[x,11,z+s*4.6],.9,1.3,[1,0,0]))}
+  inst(archFrame(5.4,4.4,.5,.7),M.white2,rib);inst(archFrame(4.85,4.4,.14,.35),M.glass,glo);inst(BOX,M.white,pil)}
+/* โรงเก็บหุ่น: ประตูหลังรับสะพาน เปิดด้าน +x ออกรันเวย์ */
+for(const s of[-1,1])box(157,0,-35+s*11,2,18,8,M.dark);box(157,12,-35,2,6,14,M.dark);box(169,0,-51,22,18,2,M.white);box(169,0,-19,22,18,2,M.white);box(169,18,-35,26,1.8,36,M.white);
+for(const z of[-51,-19])box(180.2,0,z,.6,19.8,2.4,M.gold,false);
+for(const z of[-46,-35,-24])box(169,17.7,z,20,.25,1,M.glass,false);
+for(const z of[-47,-23])for(const x of[162,172])box(x,0,z,3,1.2,3,M.gold);
+/* รันเวย์ยักษ์ + ไฟวิ่งเป็นคลื่น */
+const RX=(RUNWAY.x0+RUNWAY.x1)/2,RL=RUNWAY.x1-RUNWAY.x0;
+box(RX,-2,-35,RL,2.4,24,M.dark);const runN=54,run=new T.InstancedMesh(new T.BoxGeometry(2,.3,.9),new T.MeshBasicMaterial(),runN),rc=new T.Color();
+{const o=new T.Object3D();for(let i=0;i<runN;i++){o.position.set(183+(i>>1)*6.3,.55,-35+(i&1?11:-11));o.updateMatrix();run.setMatrixAt(i,o.matrix);run.setColorAt(i,rc.setRGB(1,1,1))}
   run.computeBoundingSphere();scene.add(run)}
 let tipM;
 /* ===== ดาดฟ้าและเปลือกตึก (งานภาพล้วน วางชิดมุม เหลือกลางดาดฟ้าไว้ลงจอด) ===== */
@@ -169,7 +186,9 @@ let tipM;
 /* โคมไฟทางเดิน */
 {const post=[],head=[];const put=(x,z)=>{post.push(mx(x,2,z,0,.18,4,.18));post.push(mx(x,4.05,z,0,.7,.12,.7));head.push(mx(x,4.5,z,0,.32,.45,.32))};
   for(let i=0;i<20;i++){const a=i*Math.PI/10+.157,x=Math.sin(a)*34.4,z=-14+Math.cos(a)*34.4;if(Math.hypot(x,z-34)>17&&!(x>28&&z<-24))put(x,z)}
-  for(let z=-54;z>-101;z-=9.2)for(const s of[-1,1])put(s*6.8,z);
+  for(let z=-54;z>-232;z-=13)for(const s of[-1,1])put(s*6.8,z);for(let z=74;z<240;z+=14)for(const s of[-1,1])put(s*6.8,z);
+  for(let x=-42;x>-140;x-=12)if(Math.abs(x-FOUNTAIN.x)>20)for(const s of[-1,1])put(x,-14+s*6.8);
+  for(const[cx,cz,r]of[[DORM.x,DORM.z,33],[FOUNTAIN.x,FOUNTAIN.z,20],[TRAIN.x,TRAIN.z,30]])for(let i=0;i<10;i++){const a=i*Math.PI/5+.31;put(cx+Math.sin(a)*r,cz+Math.cos(a)*r)}
   inst(BOX,M.dark,post);inst(new T.OctahedronGeometry(1,0),M.lamp,head)}
 /* ===== โฮโลแกรมกลางลาน ===== */
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),tx=new T.CanvasTexture(c);tx.anisotropy=4;
@@ -191,20 +210,20 @@ let tipM;
   panel(20,-14,Math.PI-.35,'◀ HANGAR','RUNWAY · ARENA','.35,.85,1.');panel(-21,-14,Math.PI+.35,'THE VEIL ▲','RESTRICTED AIRSPACE','.75,.55,1.')}
 /* ===== รันเวย์: ลูกศรวิ่ง + ซุ้มปล่อยตัว จังหวะเดียวกับไฟข้างทาง ===== */
 const COMET=54,BEAT=.75;
-{const m=new T.Mesh(new T.PlaneGeometry(108,16),light(`float x=u.x*108.,y=abs(u.y-.5)*16.,q=pow(fract(x/54.-t*.75),5.);
-    float ch=step(.62,fract((x+y*1.1)/6.))*step(y,3.)*(.1+q*1.5),ed=smoothstep(.16,.06,abs(y-6.2))*(.35+q*1.2),mid=smoothstep(.12,.04,y)*step(.5,fract(x/4.))*.3;
-    c=mix(vec3(1.,.6,.22),vec3(.45,.88,1.),smoothstep(60.,104.,x))*(ch+ed+mid);`,{},{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-Math.PI/2;m.position.set(124,.47,-35);scene.add(m)}
-const GX=[86,102,118,134],fr=[],gl=[];for(const x of GX){fr.push(mx(x,-1,-35,Math.PI/2));gl.push(mx(x,-1,-35,Math.PI/2))}
-inst(archFrame(9.8,5,.7,1),M.white2,fr);const gate=inst(archFrame(9.05,5,.22,.5),new T.MeshBasicMaterial(),gl,GX.map(()=>new T.Color()));
+{const m=new T.Mesh(new T.PlaneGeometry(RL,24),light(`float x=u.x*170.,y=abs(u.y-.5)*24.,q=pow(fract(x/54.-t*.75),5.);
+    float ch=step(.62,fract((x+y*1.1)/6.))*step(y,4.4)*(.1+q*1.5),ed=smoothstep(.16,.06,abs(y-9.8))*(.35+q*1.2),mid=smoothstep(.12,.04,y)*step(.5,fract(x/4.))*.3;
+    c=mix(vec3(1.,.6,.22),vec3(.45,.88,1.),smoothstep(95.,165.,x))*(ch+ed+mid);`,{},{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-Math.PI/2;m.position.set(RX,.47,-35);scene.add(m)}
+const GX=[200,222,244,266,288,310],fr=[],gl=[];for(const x of GX){fr.push(mx(x,-1,-35,Math.PI/2));gl.push(mx(x,-1,-35,Math.PI/2))}
+inst(archFrame(13.4,5,.8,1.2),M.white2,fr);const gate=inst(archFrame(12.5,5,.26,.6),new T.MeshBasicMaterial(),gl,GX.map(()=>new T.Color()));
 flush();
 
 const gc=new T.Color();
 function stepAcademy(t){
-  const at=x=>.12+((((x-70)/COMET-t*BEAT)%1+1)%1)**5*3; // หัวขบวนไฟวิ่งออกไปทางขอบเกาะ
-  for(let i=0;i<runN;i++){const x=72+(i>>1)*6.6,k=at(x),w=Math.min(Math.max((x-130)/44,0),1);run.setColorAt(i,rc.setRGB(k*(1-.55*w),k*(.6+.28*w),k*(.22+.78*w)))}run.instanceColor.needsUpdate=true;
+  const at=x=>.12+((((x-RUNWAY.x0)/COMET-t*BEAT)%1+1)%1)**5*3; // หัวขบวนไฟวิ่งออกไปทางขอบเกาะ
+  for(let i=0;i<runN;i++){const x=183+(i>>1)*6.3,k=at(x),w=Math.min(Math.max((x-275)/70,0),1);run.setColorAt(i,rc.setRGB(k*(1-.55*w),k*(.6+.28*w),k*(.22+.78*w)))}run.instanceColor.needsUpdate=true;
   GX.forEach((x,i)=>{const k=.25+at(x)*.8;gate.setColorAt(i,gc.setRGB(.35*k,.8*k,k))});gate.instanceColor.needsUpdate=true;
   for(const[m,v]of spin)m.rotation.y=t*v;
   const b=.25+Math.max(0,Math.sin(t*2.4))**6*2.6;tipM.color.setRGB(b,b*.22,b*.14);
 }
 
-export {stepAcademy,buildings};
+export {stepAcademy,buildings,bld,crag};

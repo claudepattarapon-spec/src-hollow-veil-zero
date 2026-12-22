@@ -13,9 +13,9 @@
 
 <div id="start">
   <h1>Hollow Veil</h1>
-  <p id="intro">เดินสำรวจสถาบันลอยฟ้า กด DEPLOY สวมเกราะ IS เพื่อบิน อยากสู้ให้ไปเรียก Hollow ที่ลานประลอง</p>
+  <p id="intro">นักเรียนธรรมดาคนหนึ่ง กับเสียงที่เรียกอยู่ใต้หอคอย</p>
   <button id="go">กำลังโหลด…</button>
-  <p id="keys">WASD เดิน · Space กระโดด/บิน · Shift วิ่ง/แดช · E โต้ตอบ · Q ล็อก · J ยิง · K ฟัน · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
+  <p id="keys">WASD เดิน · Space กระโดด/บิน · Shift วิ่ง (แตะ = วิ่งค้าง)/แดช · E โต้ตอบ · Q ล็อก · J ยิง · K ฟัน · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
 </div>
 
 <div class="hud" id="hurt"></div>
@@ -23,7 +23,7 @@
   <div class="hud" id="stat">
     <div class="bar" style="--c:var(--sh)"><span>Shield</span><i><b id="shB"></b></i><span id="shN">100</span></div>
     <div class="bar" id="enRow" style="--c:var(--en)"><span>EN</span><i><b id="enB"></b></i><span id="enN">100</span></div>
-    <div id="kills">ทำลายแล้ว 0</div>
+    <div id="tally"><span id="kills">ทำลายแล้ว 0</span> · <span id="shards">SHARDS 0/8</span></div>
   </div>
   <div class="hud" id="radio"><svg viewBox="0 0 44 44" id="wave"><path d="M4 22H40" stroke="#8fe3ff" stroke-width="2" fill="none"/></svg><div><b>ZERO</b><span id="say"></span></div></div>
   <div class="hud" id="alert" role="status"></div>
@@ -34,11 +34,14 @@
 </div>
 
 <div id="nav" hidden><div class="hud" id="compass"></div><div class="hud" id="zone" role="status"></div></div>
-<div class="hud" id="obj" hidden><b>องก์ 1</b> <span id="objT"></span></div>
+<div class="hud" id="obj" hidden><b id="objA"></b> <span id="objT"></span></div>
+<div class="hud" id="banner" role="alert" hidden></div>
+<div class="hud" id="boss" hidden><span>HOLLOW SOVEREIGN</span><i><b id="bossB"></b></i></div>
+<div id="fade"></div>
 <div class="hud" id="goal" hidden><i></i><span></span></div>
 <div class="hud" id="card" hidden><small id="cardTop"></small><strong id="cardBig"></strong><p id="cardSub"></p></div>
 <button id="bAct" hidden></button>
-<div id="dlg" hidden role="dialog"><p id="dlgText"></p><div id="dlgOpts"></div></div>
+<div id="dlg" hidden role="dialog" aria-labelledby="dlgWho"><b id="dlgWho"></b><p id="dlgText"></p><div id="dlgOpts"></div></div>
 <div id="panel" hidden role="dialog"><h2 id="panelTitle"></h2><div id="panelBody"></div></div>
 
 <div id="ctl" hidden>
@@ -53,6 +56,7 @@
 
 <button id="tb" aria-label="เมนู Tuning" aria-expanded="false" aria-controls="tune" hidden><svg viewBox="0 0 22 22" stroke="#eef4f6" stroke-width="2" fill="#eef4f6"><path d="M2 5H20M2 11H20M2 17H20"/><circle cx="14" cy="5" r="2"/><circle cx="7" cy="11" r="2"/><circle cx="16" cy="17" r="2"/></svg></button>
 <div id="tune" hidden>
+  <button id="bStory">STORY &amp; CHAPTERS</button>
   <div class="row" id="gfx" role="group" aria-label="โหมดกราฟิก"><button data-g="ultra">ULTRA</button><button data-g="high">HIGH</button></div>
   <div id="sl"></div>
   <label class="ck"><input type="checkbox" id="auto">ยิงอัตโนมัติเมื่อล็อกเป้า</label>

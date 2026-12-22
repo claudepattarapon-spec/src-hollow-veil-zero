@@ -37,6 +37,8 @@ function deployTick(dt){const t=S.t;
  if(t>=8.6)finish()}
 function finish(){S.mode='suit';S.t=0;for(const p of pieces){p.fly=1;p.lock=1}S.wing=S.blade=S.flame=1;S.charge=0;U.hex.value=-1;flow.visible=false;const w=S.want;S.want=null;hooks.done?.(w)}
 function skip(){for(let i=0;i<cur.length;i++)cur[i]=POSE.hero[i];S.flash=.4;S.hover=.07;finish()}
+/* กลับเป็นร่างนักบินทันที (โหลดองก์) */
+function reset(){S.mode='pilot';S.t=S.odT=S.od=S.charge=S.wing=S.blade=S.flame=S.hover=S.flash=0;S.want=null;cutFired.clear();for(const p of pieces){p.fly=0;p.lock=0}U.R.value=99;U.hex.value=-1;flow.visible=false}
 function stow(){S.odT=0;S.want=null;S.mode='stowing';S.t=0;cutFired.clear()}
 function stowTick(){const t=S.t;S.pose=t<2.75?'raise':'idle';S.rate=3.2;S.wing=1-ss(t,.1,.75);S.blade=1-ss(t,.05,.35);S.flame=1-ss(t,.2,.9);S.charge=ss(t,.5,2.2)*(1-ss(t,2.7,3.4));
  once('s',.3,SFX.stow);once('f',.75,()=>{sampleArmor();flow.visible=true});if(t>.75)flowU.uK.value=ss(t,.75,2.75);
@@ -53,4 +55,4 @@ function placePieces(){const e=S.ex;for(const p of pieces){const g=p.g;g.visible
  halo.visible=S.od>.01;const hs=S.od*(1+.0*c);halo.scale.setScalar(Math.max(.01,lerp(.5,1,hs)));halo.position.z=-.48;hr.forEach((m,i)=>{m.rotation.z=U.time.value*[.7,-.35,.18][i];m.position.z=-i*.05});
 }
 
-export {S,wp,deployTick,stowTick,placePieces,col,SET,hot,hooks,deploy,stow,skip};
+export {reset,S,wp,deployTick,stowTick,placePieces,col,SET,hot,hooks,deploy,stow,skip};

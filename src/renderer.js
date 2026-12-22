@@ -9,7 +9,7 @@ let pr=Math.min(devicePixelRatio||1,q().pr);
 renderer.setPixelRatio(pr);$('stage').appendChild(renderer.domElement);
 const scene=new T.Scene(),HOR=0x7f9db0;
 scene.fog=new T.FogExp2(HOR,.0022);
-const cam=new T.PerspectiveCamera(62,1,.3,1800);
+const cam=new T.PerspectiveCamera(62,1,.3,2600);
 scene.add(new T.HemisphereLight(0xc4dcea,0x23404e,.42));
 const sun=new T.DirectionalLight(0xffe6c4,2.15);sun.position.set(-60,58,-90);scene.add(sun);
 const fill=new T.DirectionalLight(0x9cc8e6,.22);fill.position.set(50,30,80);scene.add(fill);
