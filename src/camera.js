@@ -1,8 +1,9 @@
 // กล้องเกมและคัตซีน + Dynamic FOV
 import {V,calm,rnd,$,_a,clamp,angD,damp,_b,_c} from './core.js';
 import {cam} from './renderer.js';
+import {T} from './three.js';
 import {pilot} from './pilot/index.js';
-import {W,H,view,running,time,P,right,inp,keys} from './state.js';
+import {W,H,view,running,time,P,right,inp,keys,ui} from './state.js';
 import {cutting} from './suit.js';
 import {ground,solidAt} from './collision.js';
 import {tune} from './config.js';
@@ -36,4 +37,15 @@ function stepCam(dt,rt){
 }
 const camT=P.pos.clone();
 
-export {stepCam,cutCam,stepFx,camT};
+/* ===== คัตซีนเนื้อเรื่อง: keys = [เวลา 0..1, ตำแหน่ง, จุดมอง] แตะ/กดปุ่มเพื่อข้าม ===== */
+let cine=null;const ciP=V(),ciT=V();
+function playCine(keys,dur,done){if(calm){done?.();return}
+  cine={p:new T.CatmullRomCurve3(keys.map(k=>V(...k[1]))),l:new T.CatmullRomCurve3(keys.map(k=>V(...k[2]))),dur,t:0,done,at:performance.now()};ui.modal=true;document.body.classList.add('cine')}
+function endCine(){const d=cine.done;cine=null;ui.modal=false;document.body.classList.remove('cine');d?.()}
+const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function stepCine(rt){if(!cine)return;cine.t+=rt;const k=cine.t/cine.dur;if(k>=1){endCine();return}
+  const u=smooth(k);cine.p.getPoint(u,ciP);cine.l.getPoint(u,ciT);
+  const w=1-smooth((cine.t-cine.dur+1.3)/1.3);cam.updateMatrixWorld();csT.set(0,0,-40).applyMatrix4(cam.matrixWorld).lerp(ciT,w);cam.position.lerp(ciP,w);cam.lookAt(csT);cam.fov+=((H>W?60:44)-cam.fov)*w;cam.updateProjectionMatrix()}
+for(const n of['pointerdown','keydown'])addEventListener(n,e=>{if(!cine||e.repeat)return;e.stopImmediatePropagation();e.preventDefault();if(performance.now()-cine.at>500)cine.t=Math.max(cine.t,cine.dur-1.3)},true);
+
+export {playCine,stepCine,stepCam,cutCam,stepFx,camT};

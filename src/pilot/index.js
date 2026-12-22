@@ -21,12 +21,13 @@ function update(dt,c){
   if(c.slash>0||c.lunge)sword.g.quaternion.slerp(swordCut,1-Math.exp(-30*dt));else sword.g.quaternion.slerp(swordRest,1-Math.exp(-10*dt));
   const free=S.mode=='pilot'||S.mode=='suit';
   leanG.rotation.x=free?c.leanX:damp(leanG.rotation.x,0,8,dt);leanG.rotation.z=free?c.leanZ:damp(leanG.rotation.z,0,8,dt);
-  root.position.y=S.hover;
+  leanG.rotation.order='ZXY'; // เอียงซ้ายขวารอบแกนการบิน แม้ตัวคว่ำอยู่
+  S.drop=damp(S.drop||0,free?.17*Math.max(c.land*(S.mode=='suit'?1:.7),0):0,18,dt);root.position.y=S.hover-(S.mode=='suit'?S.drop:0);
   // ให้เท้าแตะพื้นพอดีตอนยังไม่ลอย
   if(S.hover<.06&&(!free||c.air<.5)){rig.updateMatrixWorld(true);const y=Math.min(wp(B.ftL,v1).y,wp(B.ftR,v2).y)-.088;root.position.y-=y*(1-S.hover/.06)*(free?1-c.air*2:1)}
   if(S.mode=='suit'){S.flame=clamp(c.pw*.46,0,.85)}
   // ปีกลู่ตามความเร็ว / ครีบทองเรืองตามแรงขับ
-  {const suit=S.mode=='suit';S.sw=damp(S.sw,suit?clamp(c.lunge?1:c.mv*(.22+.78*c.air)):0,c.lunge?14:5,dt);S.boost=damp(S.boost,suit?clamp((c.pw-.55)/.9):0,8,dt)}
+  {const suit=S.mode=='suit';S.sw=damp(S.sw,suit?clamp(c.lunge?1:c.mv*(.22+.78*c.air)):0,c.lunge?14:5,dt);S.flare=damp(S.flare||0,suit?Math.max(c.brake,c.take*.9,c.land*.6,c.air*Math.max(0,-c.up)*.55):0,10,dt);S.boost=damp(S.boost,suit?clamp((c.pw-.55)/.9):0,8,dt)}
   placePieces();
   // สีพลังงาน
   col.glow.lerp(col.tmp.set(c.glow??(S.odT?SET.od:SET.glow)),1-Math.exp(-12*dt));

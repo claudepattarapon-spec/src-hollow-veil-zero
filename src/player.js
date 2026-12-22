@@ -4,7 +4,7 @@ import {tune,CFG} from './config.js';
 import {armed,suited} from './suit.js';
 import {A} from './audio.js';
 import {puff,C,energy,halo,ribs,jets,shadow} from './fx.js';
-import {rnd,clamp,_a,_b,V,damp,$,angD} from './core.js';
+import {rnd,clamp,_a,_b,V,damp,$,angD,calm} from './core.js';
 import {T} from './three.js';
 import {strike,fire} from './combat.js';
 import {ground,moveBody} from './collision.js';
@@ -58,6 +58,7 @@ function stepPlayer(dt){
   const r=Math.hypot(P.pos.x,P.pos.z);if(r>CFG.edge){const nx=P.pos.x/r,nz=P.pos.z/r,o=v.x*nx+v.z*nz;P.pos.x=nx*CFG.edge;P.pos.z=nz*CFG.edge;if(o>0){v.x-=nx*o;v.z-=nz*o}}
   const gy=ground(P.pos.x,P.pos.z,Math.max(py,P.pos.y)),was=P.ground,rising=P.flying||P.lunge||v.y>1;
   if(P.pos.y<=gy||(was&&!rising&&P.pos.y-gy<1.2)){
+    if(!was)P.landT=v.y<-14?.5:.28;
     if(!was&&v.y<-14){A.land();shake(Math.min(-v.y/110,.5));for(let i=0;i<14;i++){const a=i*.45;puff(P.pos.x,gy+.3,P.pos.z,Math.sin(a)*22,rnd(1,5),Math.cos(a)*22,C.spray,2.8,.55,.5)}}
     P.pos.y=gy;if(!P.flying)v.y=0;else v.y=Math.max(v.y,0);P.ground=!rising}else P.ground=false;
   if(P.hot<=0&&P.spent>.18)P.en=Math.min(P.en+(P.ground?CFG.groundRegen:CFG.airRegen)*dt,100);
@@ -79,6 +80,11 @@ function pose(dt){
   const bz=clamp((v.x*sy+v.z*cy)/45,-1.2,1.2)*(D?1.35:1),bx=clamp((v.x*cy-v.z*sy)/45,-1.2,1.2)*(D?1.35:1)+P.yr*clamp(hs/40,0,1)*.24;
   for(let i=0,h=dt/2;i<2;i++){P.vz=(P.vz||0)+((bz-P.lz)*150-(P.vz||0)*15)*h;P.lz+=P.vz*h;P.vx=(P.vx||0)+((bx-P.lx)*150-(P.vx||0)*15)*h;P.lx+=P.vx*h}
   const lz=clamp(P.lz,-1.9,1.9),lx=clamp(P.lx,-1.9,1.9);
+  // ความเร่งตามแนวหน้า: ติดลบ = เบรก · ม้วนตัวเมื่อแดชข้างกลางอากาศ
+  const fw=v.x*sy+v.z*cy,ac=dt>1e-4?clamp((fw-(P.pf??fw))/dt/90,-1.5,1.5):0;P.pf=fw;P.brake=damp(P.brake||0,suit&&!D&&P.dashCd<0?clamp(-ac,0,1):0,ac<-.15?9:4,dt);
+  P.landT=Math.max((P.landT||0)-dt,0);
+  if(P.dashT>0&&!P.wasDash&&!P.ground&&!calm){const sd=P.dashDir.x*cy-P.dashDir.z*sy;if(Math.abs(sd)>.6){P.rollT=.46;P.rollS=-Math.sign(sd)}}P.wasDash=P.dashT>0;
+  P.rollT=Math.max((P.rollT||0)-dt,0);const rk=1-P.rollT/.46,roll=P.rollT>0?P.rollS*2*Math.PI*rk*rk*(3-2*rk):0;
   const air=pilot.air=damp(pilot.air||0,P.ground?0:1,8,dt),mv=clamp(hs/(suit?30:12),0,1),dn=pilot.dn=damp(pilot.dn||0,P.down>0?1:P.hot>0?.35:0,7,dt);
   R.position.copy(P.pos);if(suit&&P.ground)R.position.y+=Math.sin(time*(3+mv*16))*.03;R.position.y-=dn*.5*(1-air);R.rotation.y=P.yaw;
   // สีและแรงไอพ่นตามสถานะ
@@ -89,8 +95,10 @@ function pose(dt){
   pilot.pw=damp(pilot.pw||0,pw,14,dt);const q=pilot.pw;
   const aim=suit&&P.aimT>0&&P.strikeT<=0&&!P.lunge,f=P.lock;
   const pitch=f?Math.atan2(f.pos.y-P.pos.y-3.6,Math.hypot(f.pos.x-P.pos.x,f.pos.z-P.pos.z)):view.pitch;
-  const leanX=suit?lz*(.26+air*.34)-clamp(v.y/60,-.6,.6)*air*.3+dn*.35*(1-air):hs/12*.08,leanZ=suit?-lx*(.3+air*.24):0;
-  pilot.update(dt,{run:!suit&&inp.run,mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/.32:0,leanX,leanZ,pw:q,glow:glowHex});
+  // บินเร็วไปข้างหน้า = คว่ำตัวเกือบขนานพื้น (ลดลงขณะเล็ง) · เบรก = เอนหลัง
+  const cr=P.cr=damp(P.cr||0,suit&&P.down<=0?air*clamp((fw-20)/24,0,1)*(aim?.3:1)*(1-P.brake):0,6,dt),up=clamp(v.y/34,-1,1);
+  const leanX=suit?lz*(.26+air*.34)+cr*.52-up*(air*.18+cr*.42)-P.brake*air*.42+dn*.35*(1-air):hs/12*.08,leanZ=suit?-lx*(.3+air*.24+cr*.42)+roll:0;
+  pilot.update(dt,{cruise:cr,up,side:clamp(-lx,-1,1),brake:P.brake*air,take:suit&&P.flying&&P.flyT<.42?1-P.flyT/.42:0,land:clamp(P.landT/.4,0,1)*(1-air*.5),run:!suit&&inp.run,mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/.32:0,leanX,leanZ,pw:q,glow:glowHex});
   energy.copy(pilot.glow);R.updateMatrixWorld(true);
   halo.position.set(P.pos.x-sy*1.3,P.pos.y+3.6,P.pos.z-cy*1.3);halo.material.color.copy(energy);halo.scale.setScalar(4+q*4);halo.material.opacity=suit?.02+q*.07+pilot.S.od*.12:0;
   const col=D?raw3:P.flying?energy:C.ice;

@@ -1,5 +1,5 @@
-// ท่าทางและการขับอนิเมชัน (จุดต่อเติม: อนิเมชันบิน)
-import {THREE,clamp,lerp,ss} from './shared.js';
+// ท่าทางและการขับอนิเมชัน + อนิเมชันบิน
+import {THREE,clamp,lerp,ss,U} from './shared.js';
 import {V} from '../core.js';
 import {D,B,mount} from './body.js';
 import {hands,wings,P,sword,quat} from './armor.js';
@@ -31,6 +31,8 @@ const muzO=new THREE.Object3D();muzO.position.set(.040,-.575,0);mount.faL.add(mu
 const swordRest=sword.rot.clone(),swordCut=quat(V(0,-1,.45),V(1,0,0));
 const dirA=(i,x,y,z,w=1)=>{v1.set(x,y,z).normalize();v2.set(tg[i*3],tg[i*3+1],tg[i*3+2]).lerp(v1,w).normalize();tg[i*3]=v2.x;tg[i*3+1]=v2.y;tg[i*3+2]=v2.z};
 let gait=0;
+// ย่อตัว: ใช้ตอนลงจอดและก่อนพุ่งขึ้น (index.js ลดสะโพกตามให้เท้าไม่ลอย)
+function crouch(k){dirA(4,.16,-.76,.64,k);dirA(5,.1,-.80,-.60,k);dirA(6,-.16,-.82,.56,k);dirA(7,-.1,-.80,-.60,k);dirA(0,.55,-.8,-.25,k);dirA(1,.4,-.85,.3,k);dirA(2,-.55,-.8,-.25,k);dirA(3,-.4,-.85,.3,k);tg[33]+=.16*k;tg[36]+=.14*k;tg[39]-=.2*k;tg[26]=tg[27]=lerp(tg[26],.05,k)}
 function target(c){
   const mv=c.mv,air=c.air;let rate=S.rate||6;
   if(S.mode=='deploying'||S.mode=='stowing'){const p=POSE[S.pose];for(let i=0;i<tg.length;i++)tg[i]=p[i];return S.rate}
@@ -40,6 +42,8 @@ function target(c){
     gait+=c.dt*(4+mv*7)*(c.run?1.6:1);const k=clamp(mv*1.6);
     for(const[i,f]of[[4,1],[6,-1]]){const s=Math.sin(gait)*f,q=Math.max(0,Math.cos(gait)*f);dirA(i,.03*f,-1,.55*s,k);dirA(i+1,.02*f,-1,.55*s-.8*q,k)}
     dirA(0,.16,-1,-.45*Math.sin(gait),k);dirA(1,.1,-1,-.45*Math.sin(gait)+.35,k);dirA(2,-.16,-1,.45*Math.sin(gait),k);dirA(3,-.1,-1,.45*Math.sin(gait)+.35,k);
+    if(air>.05){const u=c.up>0?1:.4;dirA(4,.08,-.72,.62*u,air);dirA(5,.05,-.85,-.5,air);dirA(6,-.08,-.95,.1,air);dirA(7,-.06,-.75,-.62*u,air);dirA(0,.6,-.55,.1,air);dirA(1,.5,-.4,.45,air);dirA(2,-.6,-.55,.1,air);dirA(3,-.5,-.4,.45,air)} // กระโดด
+    if(c.land>0)crouch(c.land*.7);
     return rate}
   const sk=mv*(1-air);
   if(sk>.01){ // ไถลบนพื้น
@@ -48,6 +52,23 @@ function target(c){
     dirA(4,.1,-.97,.18-.5*mv,air);dirA(5,.08,-.9,-.3-.35*mv,air);dirA(6,-.11,-.99,-.02-.4*mv,air);dirA(7,-.09,-.85,-.5-.3*mv,air);
     dirA(0,.45,-.85,-.25*mv,air);dirA(1,.35,-.85,.2-.4*mv,air);dirA(2,-.5,-.82,-.25*mv,air);dirA(3,-.42,-.8,.3-.4*mv,air);
     tg[26]=tg[27]=lerp(tg[26],.80,air)}
+  if(air>.01){
+    const T=U.time.value,cr=c.cruise,hv=air*(1-clamp(mv*1.8))*(1-cr),sw=Math.sin(T*1.7),s2=Math.sin(T*1.7+1.1);
+    if(hv>.01){ // ลอยนิ่ง: ขาซ้ายงอ แขนกางประคองตัว แกว่งช้าๆ
+      dirA(4,.12,-.9,.34+.05*sw,hv);dirA(5,.08,-.86,-.46+.08*s2,hv);dirA(6,-.1,-.995,.02-.05*sw,hv);dirA(7,-.08,-.96,-.22-.06*s2,hv);
+      dirA(0,.62,-.74,.08+.05*s2,hv);dirA(1,.5,-.7,.42,hv);dirA(2,-.62,-.74,.04+.05*sw,hv);dirA(3,-.55,-.7,.38,hv)}
+    if(cr>.01){ // บินเร็ว: ตัวเหยียดตรง แขนลู่แนบ เงยหน้ามองทาง ขาตีสลับเบาๆ
+      const fl=.045*Math.sin(T*7);dirA(4,.07,-1,.02+fl,cr);dirA(5,.05,-1,-.14+fl,cr);dirA(6,-.07,-1,-.04-fl,cr);dirA(7,-.05,-1,-.22-fl,cr);
+      dirA(0,.42,-.88,-.30,cr);dirA(1,.30,-.94,-.16,cr);dirA(2,-.40,-.88,-.34,cr);dirA(3,-.28,-.94,-.20,cr);
+      tg[36]=lerp(tg[36],-.16,cr);tg[39]=lerp(tg[39],-.62+c.up*.25,cr);tg[26]=tg[27]=lerp(tg[26],1.05,cr)}
+    const u=Math.max(0,c.up)*air*(1-cr),d=Math.max(0,-c.up)*air*(1-cr);
+    if(u>.05){dirA(4,.06,-1,.1,u);dirA(5,.05,-1,-.1,u);dirA(6,-.06,-1,-.02,u);dirA(7,-.05,-1,-.2,u);dirA(0,.34,-.92,-.22,u);dirA(1,.26,-.95,-.05,u);dirA(2,-.34,-.92,-.22,u);dirA(3,-.26,-.95,-.05,u);tg[39]-=.28*u} // ไต่ขึ้น
+    if(d>.05){dirA(4,.14,-.82,.5,d);dirA(5,.1,-.9,-.34,d);dirA(6,-.13,-.92,.28,d);dirA(7,-.1,-.84,-.5,d);dirA(0,.86,-.4,.05,d);dirA(1,.8,-.3,.35,d);dirA(2,-.86,-.4,.05,d);dirA(3,-.8,-.3,.35,d);tg[39]+=.22*d} // ร่อนลง
+    const b=clamp(Math.abs(c.side)*1.3-.15)*air; // เอียงเลี้ยว: แขนฝั่งนอกกาง ขาฝั่งในงอ
+    if(b>.01){if(c.side>0){dirA(2,-.85,-.5,-.1,b*.7);dirA(3,-.8,-.55,.1,b*.7);dirA(5,.05,-.86,-.5,b*.6)}else{dirA(0,.85,-.5,-.1,b*.7);dirA(1,.8,-.55,.1,b*.7);dirA(7,-.05,-.86,-.5,b*.6)}tg[41]-=c.side*.22*b}
+    if(c.brake>.03){const k=clamp(c.brake*1.2);dirA(4,.14,-.7,.7,k);dirA(5,.1,-.95,.25,k);dirA(6,-.14,-.8,.58,k);dirA(7,-.1,-.96,.12,k);dirA(0,.82,-.45,.3,k);dirA(1,.7,-.3,.62,k);dirA(2,-.82,-.45,.3,k);dirA(3,-.7,-.3,.62,k);tg[26]=tg[27]=lerp(tg[26],-.15,k);rate=14}} // เบรกกลางอากาศ
+  if(c.take>0){const k=Math.sin(Math.min(1,c.take)*Math.PI);crouch(k*.8*(1-air*.5));rate=16}
+  if(c.land>0){crouch(c.land);rate=28}
   if(c.down>0){dirA(0,.2,-1,.3);dirA(1,.05,-.8,.6);dirA(2,-.2,-1,.3);dirA(3,-.05,-.8,.6);tg[33]=.25;tg[36]=.3;tg[39]=.35;return 7}
   if(c.aim){const y=Math.sin(c.pitch),z=Math.cos(c.pitch);dirA(0,.1,y-.08,z);dirA(1,-.04,y,z);tg[24]=0;tg[37]=-.22;tg[42]=.2;rate=20}
   if(c.lunge){dirA(2,-.8,.15,-.55);dirA(3,-.75,.3,-.4);tg[37]=-.6;rate=18}

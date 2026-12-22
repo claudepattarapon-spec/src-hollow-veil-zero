@@ -46,4 +46,4 @@ export const flashHurt=()=>{hurtT=1};
 export const stopRadio=()=>{rT=0;$('radio').classList.remove('on')};
 let hitT=0,hurtT=0;
 
-export {radio,rTxt,hud,txt};
+export {project,radio,rTxt,hud,txt};

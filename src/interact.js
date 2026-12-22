@@ -53,7 +53,7 @@ function say(node){const n=TALK[node];full=n.text;shown=0;choices=n.choices;$('d
 function stepTalk(dt){
   if(dlg.hidden||shown>full.length)return;
   shown+=dt*38;$('dlgText').textContent=full.slice(0,Math.floor(shown));
-  if(shown>full.length){$('dlgText').textContent=full;for(const[label,to]of choices)choice($('dlgOpts'),label,()=>to?say(to):close())}
+  if(shown>full.length){$('dlgText').textContent=full;for(const[label,to,key]of choices)choice($('dlgOpts'),label,()=>{if(key)hook.pick(key);to?say(to):close()})}
 }
 dlg.addEventListener('click',()=>{if(shown<=full.length){shown=full.length;stepTalk(.05)}});
 function menu(title,fill){$('panelTitle').textContent=title;const box=$('panelBody');box.replaceChildren();fill(box);choice(box,'ปิด',close);open(panel)}
@@ -64,9 +64,12 @@ const arenaMenu=()=>menu('ARENA CONSOLE',box=>{
   const p=document.createElement('p');p.textContent='Hollow ในสนาม: '+foes.filter(f=>f.hp>0).length;box.appendChild(p);
   choice(box,'SPAWN WAVE',()=>{spawnWave();close()});choice(box,'CLEAR ENEMIES',()=>{clearFoes();close()})});
 const beacon=()=>{beaconSeen=true;radio(BEACON_LINE,'[ ??? ] ZERO')};
+// เนื้อเรื่องมาเกาะตรงนี้: use(id) คืน true = จัดการแล้ว, pick(key) = ผู้เล่นเลือกคำตอบที่มีผล
+const hook={use:()=>false,pick:()=>{}},talk=node=>{say(node);open(dlg)};
 function use(){
   if(!running||ui.modal||!near||cutting()||P.down>0)return;
-  if(near.id==='npc'){say('start');open(dlg)}else if(near.id==='term')terminal();else if(near.id==='arena')arenaMenu();else beacon();
+  if(hook.use(near.id))return;
+  if(near.id==='npc')talk('start');else if(near.id==='term')terminal();else if(near.id==='arena')arenaMenu();else beacon();
 }
 btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();A.wake();use()});
 btn.addEventListener('click',e=>{if(e.detail===0)use()});
@@ -80,4 +83,4 @@ function stepInteract(dt,t){
   stepTalk(dt);
 }
 
-export {stepInteract,use,close,points};
+export {hook,talk,stepInteract,use,close,points};

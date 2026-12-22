@@ -1,6 +1,6 @@
 // แถบเข็มทิศ + ป้ายโซน
 import {$,angD} from './core.js';
-import {P,view} from './state.js';
+import {P,view,goal} from './state.js';
 import {ARENA,SAFE_R,HANGAR,BEACON} from './layout.js';
 
 // [ชื่อเต็ม, ชื่อย่อสำหรับแถบแคบ, x, z]
@@ -9,6 +9,7 @@ const bar=$('compass');
 const el=(cls,txt)=>{const e=document.createElement('span');e.className=cls;e.textContent=txt;bar.appendChild(e);return e};
 const dirs=[['N',0],['E',-Math.PI/2],['S',Math.PI],['W',Math.PI/2]].map(([n,a])=>({e:el('dir',n),a}));
 const marks=MARKS.map(([n,s,x,z])=>({n,s,x,z,e:el('mark',n)}));
+const goalE=el('dir goal','◆');
 const zoneOf=()=>Math.hypot(P.pos.x,P.pos.z)<SAFE_R?'safe':Math.hypot(P.pos.x-ARENA.x,P.pos.z-ARENA.z)<ARENA.zone?'combat':Math.hypot(P.pos.x,P.pos.z)>SAFE_R+60?'veil':'sky';
 const NAMES={safe:'SAFE ZONE — ACADEMY',combat:'COMBAT SECTOR',veil:'THE VEIL — SIGNAL UNSTABLE',sky:'OPEN SKY'};
 let zone='',zt=0;
@@ -21,6 +22,7 @@ function stepCompass(dt){
   const rows=[-99,-99,-99];
   for(const{m,x}of list){let r=rows.findIndex(v=>x-v>(w<360?60:78));if(r<0)r=2;rows[r]=x;
     m.e.style.left=x+'px';m.e.style.top=14+r*13+'px';const s=(w<360?m.s:m.n)+' '+Math.round(Math.hypot(m.x-P.pos.x,m.z-P.pos.z))+'m';if(m.e.textContent!==s)m.e.textContent=s}
+  goalE.style.display=goal.on?'':'none';if(goal.on)goalE.style.left=Math.max(8,Math.min(w-8,at(Math.atan2(goal.x-P.pos.x,goal.z-P.pos.z))))+'px';
   const z=zoneOf();if(z!==zone){zone=z;zt=3.5;const b=$('zone');b.textContent=NAMES[z];b.dataset.z=z}
   zt=Math.max(zt-dt,0);$('zone').style.opacity=zt>0?Math.min(zt*2,1):0;
 }

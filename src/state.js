@@ -1,7 +1,7 @@
 // สถานะกลางที่หลายโมดูลใช้ร่วมกัน
 import {V,calm} from './core.js';
 
-const ui={modal:false};
+const ui={modal:false},goal={on:false,x:0,z:0}; // goal = เป้าหมายภารกิจปัจจุบัน
 const inp={jx:0,jy:0,run:false,fly:false,fire:false,look:[0,0]},keys={};
 let running=false,W=1,H=1;
 /* ===== สถานะผู้เล่น ===== */
@@ -15,4 +15,4 @@ export const setSize=(w,h)=>{W=w;H=h};
 export const addTime=dt=>{time+=dt};
 export const setSlow=v=>{slowT=v};
 
-export {ui,running,P,view,shake,inp,W,H,keys,right,time,fwd,slowT};
+export {goal,ui,running,P,view,shake,inp,W,H,keys,right,time,fwd,slowT};
