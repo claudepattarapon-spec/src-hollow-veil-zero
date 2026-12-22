@@ -3,7 +3,7 @@ import {V,calm,rnd,$,_a,clamp,angD,damp,_b,_c} from './core.js';
 import {cam} from './renderer.js';
 import {T} from './three.js';
 import {pilot} from './pilot/index.js';
-import {W,H,view,running,time,P,right,inp,keys,ui} from './state.js';
+import {W,H,view,running,time,P,right,inp,keys,ui,mood} from './state.js';
 import {cutting} from './suit.js';
 import {ground,solidAt} from './collision.js';
 import {tune} from './config.js';
@@ -27,7 +27,7 @@ function stepCam(dt,rt){
   follow(rt);
   cam.position.copy(camT).addScaledVector(dir,-view.dist).addScaledVector(_b,H>W?1.2:3.4);cam.position.y+=H>W?7:6.6;
   // กล้องไม่ทะลุตึก: ไล่จากตัวผู้เล่นออกไป เจอของแข็งก็หยุดก่อน
-  _c.copy(camT);_c.y+=4;for(let i=1;i<=24;i++){_b.lerpVectors(_c,cam.position,i/24);if(solidAt(_b)){cam.position.lerpVectors(_c,cam.position,Math.max(i-1.5,2)/24);break}}
+  _c.copy(camT);_c.y+=4;for(let i=1;i<=24;i++){_b.lerpVectors(_c,cam.position,i/24);if(solidAt(_b)){cam.position.lerpVectors(_c,cam.position,Math.max(i-1.5,mood.vault?2:6)/24);break}}
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z,cam.position.y)+1.1);
   view.shake=Math.max(view.shake-rt*2.2,0);const jit=!calm&&(P.flying||P.dashT>0)?.012+.035*clamp(hs/90,0,1):0,s=view.shake*view.shake*1.6+jit;cam.position.x+=rnd(-s,s);cam.position.y+=rnd(-s,s);
   _c.copy(cam.position).add(dir);cam.lookAt(_c);cam.rotateZ(clamp(P.lx,-1.4,1.4)*.028);

@@ -15,7 +15,7 @@
   <h1>Hollow Veil</h1>
   <p id="intro">นักเรียนธรรมดาคนหนึ่ง กับเสียงที่เรียกอยู่ใต้หอคอย</p>
   <button id="go">กำลังโหลด…</button>
-  <p id="keys">WASD เดิน · Space กระโดด/บิน · Shift วิ่ง (แตะ = วิ่งค้าง)/แดช · E โต้ตอบ · Q ล็อก · J ยิง · K ฟัน · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
+  <p id="keys">WASD เดิน · Space กระโดด/บิน · Shift วิ่ง (แตะ = วิ่งค้าง)/แดช · E โต้ตอบ · Q ล็อก · J ยิง (ค้าง = มิสไซล์) · K ฟันคอมโบ · G สวม/เก็บเกราะ · V Overdrive · ลากเมาส์หมุนกล้อง</p>
 </div>
 
 <div class="hud" id="hurt"></div>
@@ -30,13 +30,16 @@
   <svg class="hud" id="arc" viewBox="-130 -130 260 260" fill="none" stroke-width="5"><path d="M96.4 -61 A114 114 0 0 1 96.4 61" stroke="#0b1a24" stroke-opacity=".45"/><path id="arcE" d="M96.4 61 A114 114 0 0 0 96.4 -61" stroke="#ffd35c" pathLength="100" stroke-dasharray="100 200"/></svg>
   <svg class="hud" id="ret" viewBox="-17 -17 34 34" fill="none" stroke="#fff" stroke-width="1.6"><path d="M-15 0H-7M15 0H7M0 -15V-7M0 15V7"/><circle r="1.2" fill="#fff"/><path id="hitm" d="M-11 -11L-5 -5M11 -11L5 -5M-11 11L-5 5M11 11L5 5" stroke="#ff5a36" stroke-width="2.6" opacity="0"/></svg>
   <div id="mks"></div>
-  <div class="hud" id="lock" hidden><svg viewBox="0 0 100 100" fill="none" stroke="#ff5a36" stroke-width="3"><path d="M2 26V2H26M74 2H98V26M98 74V98H74M26 98H2V74"/><path id="lockD" d="M50 14L86 50L50 86L14 50Z" stroke-width="1.5" stroke-opacity=".8"/></svg><div><i><b id="lkH"></b></i><span id="lkT"></span></div></div>
+  <div class="hud" id="lock" hidden><svg viewBox="0 0 100 100" fill="none" stroke="#ff5a36" stroke-width="3"><path d="M2 26V2H26M74 2H98V26M98 74V98H74M26 98H2V74"/><path id="lockD" d="M50 14L86 50L50 86L14 50Z" stroke-width="1.5" stroke-opacity=".8"/></svg><div><i class="s"><b id="lkS"></b></i><i><b id="lkH"></b></i><span id="lkT"></span></div></div>
 </div>
 
 <div id="nav" hidden><div class="hud" id="compass"></div><div class="hud" id="zone" role="status"></div></div>
 <div class="hud" id="obj" hidden><b id="objA"></b> <span id="objT"></span></div>
 <div class="hud" id="banner" role="alert" hidden></div>
-<div class="hud" id="boss" hidden><span>HOLLOW SOVEREIGN</span><i><b id="bossB"></b></i></div>
+<div class="hud" id="boss" hidden><span>HOLLOW SOVEREIGN <em id="bossP"></em></span><i class="s"><b id="bossS"></b></i><i><b id="bossB"></b></i></div>
+<div class="hud" id="nums" aria-hidden="true"></div>
+<div class="hud" id="jd" role="status"><b>JUST DODGE</b><small>COUNTER ×1.5</small></div>
+<svg class="hud" id="chg" viewBox="-40 -40 80 80" fill="none" hidden><circle r="34" stroke="#0b1a24" stroke-opacity=".5" stroke-width="5"/><circle id="chgR" r="34" stroke="#8fe3ff" stroke-width="5" pathLength="100" transform="rotate(-90)"/></svg>
 <div id="fade"></div>
 <div class="hud" id="goal" hidden><i></i><span></span></div>
 <div class="hud" id="card" hidden><small id="cardTop"></small><strong id="cardBig"></strong><p id="cardSub"></p></div>
@@ -60,6 +63,7 @@
   <div class="row" id="gfx" role="group" aria-label="โหมดกราฟิก"><button data-g="ultra">ULTRA</button><button data-g="high">HIGH</button></div>
   <div id="sl"></div>
   <label class="ck"><input type="checkbox" id="auto">ยิงอัตโนมัติเมื่อล็อกเป้า</label>
+  <label class="ck"><input type="checkbox" id="num" checked>ตัวเลขดาเมจ</label>
   <label class="ck"><input type="checkbox" id="blm" checked>Bloom</label>
   <label class="ck"><input type="checkbox" id="snd" checked>เสียง</label>
   <div class="row"><button id="rst">รีเซ็ต</button><button id="cpy">คัดลอกค่า</button></div>

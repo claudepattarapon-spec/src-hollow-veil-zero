@@ -23,7 +23,7 @@ stage.addEventListener('pointerdown',e=>{
 stage.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;p.joy?joyMove(p,e.clientX,e.clientY):lookMove(p,e)});
 const up=e=>{const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);if(p.joy)joyEnd()};
 for(const n of['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(n,up);
-const act={bDep:[()=>pressDeploy()],bOD:[()=>pressOD()],bFly:[()=>{inp.fly=true;flyPress()},()=>inp.fly=false],bFire:[()=>{inp.fire=true;if(running)armed()},()=>inp.fire=false],bDash:[()=>{inp.runT=performance.now();inp.latch=false;inp.run=true;dash()},()=>{if(performance.now()-inp.runT<240&&!inp.latch)inp.latch=true;else inp.run=false}],bLock:[()=>toggleLock()],bSlash:[()=>slash()]};
+const act={bDep:[()=>pressDeploy()],bOD:[()=>pressOD()],bFly:[()=>{inp.fly=true;flyPress()},()=>inp.fly=false],bFire:[()=>{inp.fire=true;if(running&&armed())P.fireTap=true},()=>inp.fire=false],bDash:[()=>{inp.runT=performance.now();inp.latch=false;inp.run=true;dash()},()=>{if(performance.now()-inp.runT<240&&!inp.latch)inp.latch=true;else inp.run=false}],bLock:[()=>toggleLock()],bSlash:[()=>slash()]};
 for(const id in act){const b=$(id);let pid=null,p;
   b.addEventListener('pointerdown',e=>{if(pid!==null||ui.modal)return;e.preventDefault();e.stopPropagation();pid=e.pointerId;p={x:e.clientX,y:e.clientY,sw:0,done:true};try{b.setPointerCapture(pid)}catch{}b.classList.add('on');A.wake();act[id][0]()});
   b.addEventListener('pointermove',e=>{if(e.pointerId===pid&&!P.lock)lookMove(p,e)}); // ลากจากปุ่มก็หมุนกล้องได้

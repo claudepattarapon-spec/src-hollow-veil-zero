@@ -6,7 +6,7 @@ import {A} from './audio.js';
 import {sonicBoom,puff,C,energy,halo,ribs,jets,shadow} from './fx.js';
 import {rnd,clamp,_a,_b,V,damp,$,angD,calm} from './core.js';
 import {T} from './three.js';
-import {strike,fire} from './combat.js';
+import {strike,slash,stepGun,tryDodge} from './combat.js';
 import {ground,moveBody} from './collision.js';
 import {SPAWN} from './layout.js';
 import {zoneOf} from './compass.js';
@@ -28,13 +28,15 @@ function wish(o){
 function dash(){
   if(!running||P.down>0||P.dashCd>0||onFoot()||!armed())return;if(P.hot>0){A.deny();return}
   if(wish(P.dashDir)<.1)fwd(P.dashDir,P.lock?view.yaw:P.yaw);P.dashDir.normalize();
-  P.dashT=CFG.dashTime;P.dashCd=CFG.dashTime+.1;P.inv=.24;P.lunge=null;useEN(CFG.dashCost);A.dash();shake(.38);view.fov=11;_a.copy(P.pos);_a.y+=3;sonicBoom(_a,P.dashDir);
+  P.dashT=CFG.dashTime;P.dashCd=CFG.dashTime+.1;P.dashAge=0;P.inv=.26;P.lunge=null;useEN(CFG.dashCost);tryDodge();A.dash();shake(.38);view.fov=11;_a.copy(P.pos);_a.y+=3;sonicBoom(_a,P.dashDir);
   const c=C.pink;for(let i=0;i<16;i++)puff(P.pos.x+rnd(-1,1),P.pos.y+rnd(1.5,5),P.pos.z+rnd(-1,1),-P.dashDir.x*rnd(10,40),rnd(-3,3),-P.dashDir.z*rnd(10,40),c,1.1,.4,.4);
 }
 /* ===== อัปเดตผู้เล่น ===== */
 const W3=V(),tip=V(),st=new T.Color();
 function stepPlayer(dt){
-  P.dashCd-=dt;P.slashCd-=dt;P.fireT-=dt;P.aimT-=dt;P.inv-=dt;P.strikeT-=dt;P.lastHit+=dt;P.spent+=dt;
+  P.dashCd-=dt;P.slashCd-=dt;P.fireT-=dt;P.aimT-=dt;P.inv-=dt;P.strikeT-=dt;P.lastHit+=dt;P.dashAge+=dt;P.jdCd-=dt;P.kbT-=dt;P.slashQ-=dt;P.counterT=Math.max(P.counterT-dt,0);P.comboT=Math.max(P.comboT-dt,0);if(P.comboT<=0)P.combo=0;
+  if(P.slashQ>0&&P.strikeT<=.07&&P.slashCd<=0&&!P.lunge&&P.down<=0){P.slashQ=0;slash()}
+  P.spent+=dt;
   if(P.down>0){P.down-=dt;if(P.down<=0){P.sh=100;P.en=100;P.hot=0;P.inv=1.5;P.warned=false;A.ready()}}
   if(P.hot>0){P.hot-=dt;P.alarmT-=dt;if(P.alarmT<=0&&P.down<=0){P.alarmT=.5;A.alarm()}P.en=(1-Math.max(P.hot,0)/CFG.overheat)*50;if(P.hot<=0){P.spent=9;A.ready()}}
   const can=P.down<=0&&running&&!ui.modal;let m=can?wish(W3):(W3.set(0,0,0),0);
@@ -43,7 +45,8 @@ function stepPlayer(dt){
   P.boostT=Math.max(P.boostT-dt,0);
   const v=P.vel;
   if(P.lunge){const L=P.lunge;L.t-=dt;_a.copy(L.f.pos);_a.y-=3;_a.sub(P.pos);const d=_a.length();P.yaw=Math.atan2(_a.x,_a.z);
-    if(L.f.hp<=0)P.lunge=null;else if(d<L.f.reach||L.t<=0)strike(d<L.f.reach+3.5?L.f:null);else v.copy(_a.multiplyScalar(Math.min(125,(d-L.f.reach+1.5)/dt)/d))}
+    if(L.f.hp<=0)P.lunge=null;else if(d<L.f.reach||L.t<=0)strike(d<L.f.reach+3.5?L.f:null);else v.copy(_a.multiplyScalar(Math.min(165,(d-L.f.reach+1.5)/dt)/d))}
+  else if(P.kbT>0)v.multiplyScalar(Math.exp(-2.2*dt));
   else if(P.boostT>0&&suited()&&P.down<=0){const s=tune.fly*(1.25+1.25*Math.min(P.boostT,1));v.x=damp(v.x,P.boostDir.x*s+W3.x*22,7,dt);v.z=damp(v.z,P.boostDir.z*s+W3.z*22,7,dt);v.y=damp(v.y,P.boostDir.y*s+Math.sin(view.pitch)*12,7,dt);P.flyT=2}
   else if(P.dashT>0){P.dashT-=dt;const s=tune.dash*(.45+.55*Math.max(P.dashT/CFG.dashTime,0));v.x=P.dashDir.x*s;v.z=P.dashDir.z*s;v.y=damp(v.y,0,14,dt)}
   else{
@@ -68,7 +71,7 @@ function stepPlayer(dt){
   if(P.down<=0&&P.lastHit>CFG.regenDelay)P.sh=Math.min(P.sh+CFG.shieldRegen*dt,100);if(P.sh>45&&P.down<=0)P.warned=false;
   if(onFoot()&&P.pos.y<-25)respawn();
   // ยิง
-  const wantFire=can&&(inp.fire||($('auto').checked&&P.lock&&suited()));if(wantFire&&!suited()){armed()}else if(wantFire){P.aimT=.6;if(P.fireT<=0&&P.strikeT<=0&&!P.lunge){P.fireT=CFG.fireGap;fire()}}
+  if(can&&inp.fire&&!suited())armed();if(suited())stepGun(dt,can&&inp.fire,can&&$('auto').checked&&!!P.lock);
   // หันตัว
   const hs=Math.hypot(v.x,v.z);let ty=P.yaw;
   if(P.lock)ty=Math.atan2(P.lock.pos.x-P.pos.x,P.lock.pos.z-P.pos.z);else if(P.aimT>0)ty=view.yaw;else if(hs>3&&P.down<=0)ty=Math.atan2(v.x,v.z);
@@ -101,7 +104,7 @@ function pose(dt){
   // บินเร็วไปข้างหน้า = คว่ำตัวเกือบขนานพื้น (ลดลงขณะเล็ง) · เบรก = เอนหลัง
   const cr=P.cr=damp(P.cr||0,suit&&P.down<=0?air*clamp((fw-20)/24,0,1)*(aim?.3:1)*(1-P.brake):0,6,dt),up=clamp(v.y/34,-1,1);
   const leanX=suit?lz*(.26+air*.28)+cr*.26-up*(air*.18+cr*.34)-P.brake*air*.42+dn*.35*(1-air):0,leanZ=suit?-lx*(.34+air*.30+cr*.62)+roll:clamp(-P.yr*clamp(hs/22,0,1)*.075,-.34,.34); // ร่างคน: เอียงเข้าโค้ง
-  pilot.update(dt,{v:hs/pilot.SC,yr:P.yr,cruise:cr,up,side:clamp(-lx,-1,1),brake:P.brake*air,take:suit&&P.flying&&P.flyT<.42?1-P.flyT/.42:0,land:clamp(P.landT/.4,0,1)*(1-air*.5),run:!suit&&inp.run,mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/.32:0,leanX,leanZ,pw:q,glow:glowHex});
+  pilot.update(dt,{v:hs/pilot.SC,yr:P.yr,cruise:cr,up,side:clamp(-lx,-1,1),brake:P.brake*air,take:suit&&P.flying&&P.flyT<.42?1-P.flyT/.42:0,land:clamp(P.landT/.4,0,1)*(1-air*.5),run:!suit&&inp.run,mv,air,down:P.down,aim,pitch:pitch+leanX,lunge:suit&&!!P.lunge,slash:suit&&P.strikeT>0?1-P.strikeT/P.strikeD:0,kind:P.strikeKind,recoil:P.recoil,charge:P.charge,leanX,leanZ,pw:q,glow:glowHex});
   energy.copy(pilot.glow);R.updateMatrixWorld(true);
   halo.position.set(P.pos.x-sy*1.3,P.pos.y+3.6,P.pos.z-cy*1.3);halo.material.color.copy(energy);halo.scale.setScalar(4+q*4);halo.material.opacity=suit?.02+q*.07+pilot.S.od*.12:0;
   const col=D?raw3:P.flying?energy:C.ice;
@@ -117,4 +120,4 @@ function pose(dt){
 }
 const raw3=raw(0xff3f7c);
 
-export {flyPress,dash,stepPlayer,pose};
+export {useEN,flyPress,dash,stepPlayer,pose};

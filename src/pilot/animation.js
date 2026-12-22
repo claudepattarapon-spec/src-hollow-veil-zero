@@ -64,9 +64,16 @@ function target(c){
   if(c.take>0){const k=Math.sin(Math.min(1,c.take)*Math.PI);crouch(k*.8*(1-air*.5));rate=16}
   if(c.land>0){crouch(c.land);rate=28}
   if(c.down>0){dirA(0,.2,-1,.3);dirA(1,.05,-.8,.6);dirA(2,-.2,-1,.3);dirA(3,-.05,-.8,.6);tg[33]=.25;tg[36]=.3;tg[39]=.35;return 7}
-  if(c.aim){const y=Math.sin(c.pitch),z=Math.cos(c.pitch);dirA(0,.1,y-.08,z);dirA(1,-.04,y,z);tg[24]=0;tg[37]=-.22;tg[42]=.2;rate=20}
+  if(c.aim){const y=Math.sin(c.pitch),z=Math.cos(c.pitch);dirA(0,.1,y-.08,z);dirA(1,-.04,y,z);tg[24]=0;tg[37]=-.22;tg[42]=.2;rate=20;
+    if(c.charge>0){tg[37]-=.12*c.charge;tg[36]+=.06*c.charge}
+    if(c.recoil>.02){const r=Math.min(1.4,c.recoil);dirA(0,.16,y-.10+.34*r,z-.30*r);dirA(1,-.02,y+.26*r,z);tg[37]+=.20*r;tg[36]-=.10*r;rate=42}} // แรงถีบ: ศอกถอย ลำกล้องเงย ไหล่สะบัด
   if(c.lunge){dirA(2,-.8,.15,-.55);dirA(3,-.75,.3,-.4);tg[37]=-.6;rate=18}
-  if(c.slash>0){const k=ss(c.slash,0,.7),a=lerp(-1.9,1.25,k),x=Math.sin(a),z=Math.cos(a);dirA(2,x,-.05,z);dirA(3,x*.95,-.12,z);tg[37]=lerp(-.7,.65,k);tg[25]=0;tg[43]=1.4;rate=34}
+  if(c.slash>0){const p=c.slash,k=ss(p,0,.62);tg[25]=0;tg[43]=1.4;rate=40;
+    if(c.kind===1){ // เสยทแยงขึ้น: ขวาล่างหลัง → ซ้ายบนหน้า
+      const x=lerp(-.85,.62,k),y=lerp(-.95,.98,k),z=lerp(-.35,.45,k)+.75*Math.sin(k*Math.PI);dirA(2,x,y,z);dirA(3,x*.9,y+.08,z);tg[37]=lerp(-.75,.55,k);tg[36]=lerp(.30,-.30,k);tg[39]=lerp(.15,-.25,k);dirA(4,.1,-.9,.45);dirA(5,.06,-.75,-.65)}
+    else if(c.kind===2){ // หมุนตัวฟันหนัก: แขนเหยียดกวาดรอบตัว (ลำตัวหมุนใน index.js)
+      const w=ss(p,0,.16);dirA(2,lerp(-.5,-1,w),lerp(.5,-.06,w),lerp(-.8,.35,w));dirA(3,lerp(-.3,-1,w),lerp(.6,-.08,w),lerp(-.7,.30,w));dirA(0,.9,-.2,-.3);dirA(1,.9,-.1,.1);tg[36]=.22;tg[37]=-.25;dirA(4,.35,-.85,.4);dirA(5,.3,-.8,-.5);dirA(6,-.4,-.9,-.2);dirA(7,-.35,-.8,-.55)}
+    else{const a=lerp(-2.0,1.35,k),x=Math.sin(a),z=Math.cos(a);dirA(2,x,-.05,z);dirA(3,x*.95,-.12,z);tg[37]=lerp(-.8,.7,k);tg[34]+=lerp(-.25,.22,k)}}
   return rate}
 
 export {v1,cur,POSE,Q,target,tg,applyPose,swordCut,swordRest,v2,tipO,jetO,muzO};

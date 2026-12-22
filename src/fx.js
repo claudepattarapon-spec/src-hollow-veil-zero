@@ -22,7 +22,7 @@ pts.frustumCulled=false;scene.add(pts);let pi=0;
 function puff(x,y,z,vx,vy,vz,c,s,life,o=1,g=0){
   const i=pi++%PN,d=pd[i];pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;d.v.set(vx,vy,vz);d.life=d.max=life;d.s=s;d.g=g;d.o=o;pc[i*3]=c.r;pc[i*3+1]=c.g;pc[i*3+2]=c.b;
 }
-const C={spray:raw(0x9fc0cf),spark:raw(0xffb070),hot:raw(0xff5a36),ice:raw(0x8fe3ff),pink:raw(0xff7aa0),white:raw(0xffffff)};
+const C={spray:raw(0x9fc0cf),spark:raw(0xffb070),hot:raw(0xff5a36),ice:raw(0x8fe3ff),pink:raw(0xff7aa0),white:raw(0xffffff),gold:raw(0xffc94a)};
 const burst=(p,n,c,sp,s,l,g=0)=>{for(let i=0;i<n;i++){const a=rnd(0,6.28),b=rnd(-1,1),q=Math.sqrt(1-b*b),k=rnd(.3,1)*sp;puff(p.x,p.y,p.z,Math.cos(a)*q*k,b*k,Math.sin(a)*q*k,c,s*rnd(.5,1.2),l*rnd(.5,1),1,g)}};
 /* ===== Sonic Boom: วงแหวนคลื่นกระแทกตั้งฉากทิศแดช ===== */
 const booms=Array.from({length:6},()=>{const m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:1},c:{value:new T.Color()}},

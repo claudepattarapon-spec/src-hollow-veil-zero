@@ -42,9 +42,18 @@ const A=(()=>{
     cut(){noise('highpass',3200,700,.7,.6,.3);tone('triangle',1500,170,.24,.28)},
     hit(){tone('triangle',760,260,.13,.08)},hurt(){tone('square',170,55,.24,.2);noise('lowpass',1500,200,.6,.45,.22)},
     boom(){noise('lowpass',1900,60,.8,.95,.9);tone('sine',130,30,.55,.6)},land(){noise('lowpass',520,70,.7,.6,.28);tone('sine',90,34,.4,.2)},
+    /* ===== hook เสียงระบบต่อสู้ใหม่ (เสียงชั่วคราว ปรับละเอียดได้ในรอบ audio) ===== */
+    pulse(){tone('sawtooth',1900,320,.10,.09);noise('highpass',5200,2400,.6,.06,.05)},missile(){noise('bandpass',500,3600,.8,.5,.5);tone('sawtooth',160,620,.14,.4)},missileHit(){noise('lowpass',1500,90,.8,.42,.4);tone('sine',120,38,.3,.3)},
+    slashN(i){noise('bandpass',[900,700,500][i],[5600,6800,7600][i],1.4,.55,[.18,.2,.34][i]);tone('sawtooth',[340,420,240][i],[1300,1700,1900][i],.1,[.16,.18,.3][i])},shieldBreak(){noise('highpass',6500,1200,.7,.6,.45);for(let i=0;i<5;i++)tone('triangle',2600-i*330,900-i*90,.10,.22,i*.03)},
+    justDodge(){tone('sine',880,1760,.22,.35);tone('triangle',1320,2640,.12,.5,.05);noise('bandpass',5200,900,2,.25,.4)},strikerWarn(){tone('square',980,980,.10,.08);tone('square',1310,1310,.10,.12,.10)},strikerDash(){noise('bandpass',2200,300,.8,.5,.3)},snipeAim(){tone('sine',1500,2300,.08,.6)},snipeFire(){tone('sawtooth',2400,120,.24,.28);noise('highpass',4000,900,.7,.3,.2)},
+    bossSweepWarn(){tone('sawtooth',90,420,.2,.65)},bossSweep(){tone('sawtooth',210,150,.26,1.2);noise('bandpass',1400,700,.8,.4,1.2)},bossWaveWarn(){tone('triangle',300,900,.16,.5)},bossWave(){noise('bandpass',600,4200,1.2,.5,.3);tone('sawtooth',260,900,.12,.25)},
+    bossPillarWarn(){for(let i=0;i<4;i++)tone('square',440+i*60,440+i*60,.08,.1,i*.28)},bossPillar(){noise('lowpass',2200,60,.8,.8,.8);tone('sine',90,28,.5,.7)},bossBarrage(){for(let i=0;i<6;i++)noise('bandpass',700,3200,1,.22,.3,i*.09)},bossNovaCharge(){tone('sawtooth',50,330,.26,1)},bossNova(){noise('lowpass',3200,50,.7,1,1.5);tone('sine',140,24,.7,1.4)},bossWings(){noise('bandpass',260,1600,.9,.5,1.1)},
     step(v){const k=Math.min(v/25,1);noise('lowpass',rnd(380,520)+k*260,90,.7,.07+k*.12,.07)},alarm(){tone('square',880,880,.09,.11);tone('square',620,620,.09,.13,.15)},ready(){tone('triangle',620,620,.14,.09);tone('triangle',990,990,.14,.16,.09)},deny(){tone('square',150,120,.09,.09)},
     radio(){for(let i=0;i<9;i++)noise('bandpass',rnd(1300,2800),rnd(1200,2600),3.2,rnd(.1,.34),rnd(.04,.2),i*.14+rnd(0,.07));tone('square',1400,1400,.05,.05);tone('square',1050,1050,.05,.06,1.45)}
   };
 })();
 
-export {A};
+/* hook ที่ยังไม่มีเสียงจะเงียบ ไม่ทำให้เกม error */
+const hush=()=>{},hooks=new Proxy(A,{get:(o,k)=>k in o?o[k]:hush});
+
+export {hooks as A};

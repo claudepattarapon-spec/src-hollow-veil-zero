@@ -22,7 +22,7 @@ import './deepveil.js';
 import './vault.js';
 import './shards.js';
 import './quest.js';
-import {setSize,W,H,slowT,setSlow,addTime,time,P,running,view,inp,setRunning} from './state.js';
+import {setSize,W,H,timeScale,addTime,time,P,running,view,inp,setRunning} from './state.js';
 import {renderer,cam,pr,uT,setPr} from './renderer.js';
 import {uH,stepParts,flash,ribs,jets} from './fx.js';
 import {sizeFx,stepPost,draw,build,FX} from './postfx.js';
@@ -30,8 +30,11 @@ import {stepShadow,resetShadow,stepEnv} from './light.js';
 import {q,gfxMode,setGfx} from './gfx.js';
 import {cutting,pressDeploy,pressOD} from './suit.js';
 import {stepPlayer,pose} from './player.js';
-import {foes,stepFoe,stepShots,arcM,arc,orbs,hurt,setLock} from './combat.js';
+import {foes,stepFoe,stepShots,orbs,hurt,setLock} from './combat.js';
 import {stepHex} from './barrier.js';
+import {beginLines,stepCombatFx} from './combatfx.js';
+import {stepMissiles} from './missiles.js';
+import {stepHazards} from './bossai.js';
 import {stepCam,cutCam,stepFx,stepCine,stepTalkCam,camT} from './camera.js';
 import {seaPos,sky,tintSky,stepWorld} from './world.js';
 import {stepAcademy} from './academy.js';
@@ -43,7 +46,7 @@ import {stepVault} from './vault.js';
 import {stepShards,shards} from './shards.js';
 import {stepQuest,quest,chapter,freeRoam,STEPS,IX,travel} from './quest.js';
 import {mood,unlock} from './state.js';
-import {spawnWave,clearFoes} from './combat.js';
+import {spawnWave,clearFoes,spawnBoss,boss,damage,bolts} from './combat.js';
 import {ground} from './collision.js';
 import {A} from './audio.js';
 import {clamp,$} from './core.js';
@@ -56,11 +59,11 @@ import {act} from './input.js';
 function resize(){setSize(innerWidth,innerHeight);renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();uH.value=H*pr*.85;sizeFx()}
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 function step(rt){
-  let dt=rt;if(slowT>0){setSlow(slowT-rt);dt=rt*.08}addTime(dt);uT.value=time;
+  const dt=rt*timeScale(rt);addTime(dt);uT.value=time;
   const cs=cutting();
-  if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepHex(dt)}
+  beginLines();if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepMissiles(dt);stepHazards(dt);stepHex(dt)}stepCombatFx(dt,rt);
   pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepTalkCam(rt);stepParts(dt);stepFx(rt);
-  flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);arcM.opacity=Math.max(arcM.opacity-rt*4.2,0);arc.visible=arcM.opacity>0;arc.scale.addScalar(rt*2);
+  flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);
   seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);stepNPC(rt,time);stepIsles(dt);stepVault(rt,time);stepShards(time);pilot.brace.visible=unlock.brace;
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
   cam.updateMatrixWorld();stepPost(rt);stepShadow();stepEnv();if(running){hud(rt);stepCompass(rt);stepQuest(rt)}
@@ -76,7 +79,7 @@ function loop(t){
 const gfxUI=()=>{for(const b of $('gfx').children)b.setAttribute('aria-pressed',b.dataset.g===gfxMode())};
 function applyGfx(m){setGfx(m);gfxUI();setPr(Math.min(devicePixelRatio||1,q().pr));renderer.setPixelRatio(pr);build();resetShadow();resize()}
 for(const b of $('gfx').children)b.addEventListener('click',()=>{if(b.dataset.g!==gfxMode())applyGfx(b.dataset.g)});gfxUI();
-const game=window.game={FX,applyGfx,quest,chapter,freeRoam,STEPS,IX,travel,boosts,shards,mood,unlock,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
+const game=window.game={spawnBoss,boss,damage,bolts,FX,applyGfx,quest,chapter,freeRoam,STEPS,IX,travel,boosts,shards,mood,unlock,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
 
 /* ===== เริ่มเกม ===== */
 $('go').textContent='แตะเพื่อเริ่ม';

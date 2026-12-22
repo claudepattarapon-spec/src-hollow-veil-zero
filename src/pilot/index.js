@@ -1,5 +1,5 @@
 // ประกอบนักบินเป็นวัตถุ pilot
-import {U,damp,leanG,rig,clamp,PI,SC} from './shared.js';
+import {U,damp,leanG,rig,clamp,PI,SC,ss} from './shared.js';
 import {S,deployTick,stowTick,wp,placePieces,col,SET,hot,hooks,deploy,stow,skip,reset} from './transform.js';
 import {target,cur,tg,applyPose,swordCut,swordRest,v1,v2,tipO,jetO,muzO} from './animation.js';
 import {sword,M,bladeM,brace,P,ch,chM} from './armor.js';
@@ -22,6 +22,7 @@ function update(dt,c){
   if(c.slash>0||c.lunge)sword.g.quaternion.slerp(swordCut,1-Math.exp(-30*dt));else sword.g.quaternion.slerp(swordRest,1-Math.exp(-10*dt));
   const free=S.mode=='pilot'||S.mode=='suit';
   leanG.rotation.x=free?c.leanX:damp(leanG.rotation.x,0,8,dt);leanG.rotation.z=free?c.leanZ:damp(leanG.rotation.z,0,8,dt);
+  {const p=c.slash>0&&c.kind===2?ss(c.slash,.06,.82):0;leanG.rotation.y=p*Math.PI*2} // จังหวะ 3 หมุนรอบตัว
   leanG.rotation.order='ZXY'; // เอียงซ้ายขวารอบแกนการบิน แม้ตัวคว่ำอยู่
   S.drop=damp(S.drop||0,free?.17*Math.max(c.land*(S.mode=='suit'?1:.7),0):0,18,dt);root.position.y=S.hover+(S.idle||0)*(Math.sin(Tm*1.7)*.055+Math.sin(Tm*.9)*.02)-(S.mode=='suit'?S.drop:0);
   // ให้เท้าแตะพื้นพอดีตอนยังไม่ลอย
