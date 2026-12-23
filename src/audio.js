@@ -20,6 +20,9 @@ const A=(()=>{
   const H_=({f=1500,to=f,q=1,d=.3,a=.005,v=.2,type='bandpass',at=0})=>noise(type,f,to,q,v,d,at,a);
   const SFX={tap(){T_({f:1500,to:900,d:.05,v:.05,wet:0})},
  charge(){T_({f:110,to:880,a:1.5,d:.35,v:.16,type:'sawtooth',lp:1400});T_({f:220,to:1760,a:1.6,d:.3,v:.1});H_({f:300,to:6000,a:1.6,d:.25,v:.12,q:2});for(let i=0;i<9;i++)T_({f:660*Math.pow(1.1,i),d:.07,v:.05,type:'triangle',at:.25+i*.17-i*i*.004})},
+
+ chargeFast(){T_({f:160,to:1500,a:.42,d:.2,v:.18,type:'sawtooth'});T_({f:320,to:2900,a:.45,d:.2,v:.09});H_({f:400,to:7000,a:.45,d:.2,v:.14,q:2});for(let i=0;i<7;i++)T_({f:800*Math.pow(1.16,i),d:.05,v:.05,type:'triangle',at:.04+i*.06})},
+ slam(p=1){T_({f:150*p,to:34,d:.42,v:.62});H_({f:2600,to:120,d:.22,v:.5,q:.7,type:'lowpass'});T_({f:1750,to:1500,d:.24,v:.09,type:'square',at:.01});T_({f:2630,to:2400,d:.34,v:.05,type:'triangle',at:.015});H_({f:7000,to:3000,d:.3,v:.10,at:.05})},
  ping(){T_({f:1980,to:1970,d:1.1,v:.2});T_({f:2970,d:.7,v:.08});T_({f:90,to:40,d:.6,v:.4});H_({f:4000,to:500,d:.4,v:.2})},
  hex(){for(let i=0;i<22;i++)T_({f:900+Math.random()*2600,d:.045,v:.03,type:'square',at:i*.075,wet:.6});H_({f:900,to:5200,a:1.2,d:.5,v:.05,q:5})},
  lock(p=1){H_({f:3200*p,to:700,d:.06,v:.34,q:.8});T_({f:190*p,to:62,d:.16,v:.42,type:'triangle'});T_({f:1250*p,to:1180*p,d:.13,v:.07,type:'square',at:.012});H_({f:6000,to:2600,d:.22,v:.05,at:.07})},
@@ -48,6 +51,14 @@ const A=(()=>{
     justDodge(){tone('sine',880,1760,.22,.35);tone('triangle',1320,2640,.12,.5,.05);noise('bandpass',5200,900,2,.25,.4)},strikerWarn(){tone('square',980,980,.10,.08);tone('square',1310,1310,.10,.12,.10)},strikerDash(){noise('bandpass',2200,300,.8,.5,.3)},snipeAim(){tone('sine',1500,2300,.08,.6)},snipeFire(){tone('sawtooth',2400,120,.24,.28);noise('highpass',4000,900,.7,.3,.2)},
     bossSweepWarn(){tone('sawtooth',90,420,.2,.65)},bossSweep(){tone('sawtooth',210,150,.26,1.2);noise('bandpass',1400,700,.8,.4,1.2)},bossWaveWarn(){tone('triangle',300,900,.16,.5)},bossWave(){noise('bandpass',600,4200,1.2,.5,.3);tone('sawtooth',260,900,.12,.25)},
     bossPillarWarn(){for(let i=0;i<4;i++)tone('square',440+i*60,440+i*60,.08,.1,i*.28)},bossPillar(){noise('lowpass',2200,60,.8,.8,.8);tone('sine',90,28,.5,.7)},bossBarrage(){for(let i=0;i<6;i++)noise('bandpass',700,3200,1,.22,.3,i*.09)},bossNovaCharge(){tone('sawtooth',50,330,.26,1)},bossNova(){noise('lowpass',3200,50,.7,1,1.5);tone('sine',140,24,.7,1.4)},bossWings(){noise('bandpass',260,1600,.9,.5,1.1)},
+    /* ===== ZERO SINGULARITY ===== */
+    ultReady(){for(let i=0;i<4;i++)tone('triangle',[660,880,1100,1760][i],[660,880,1100,1760][i],.15,.30,i*.08);tone('sine',110,220,.2,.5)},
+    ultStart(){tone('sine',420,38,.6,1.3);tone('sawtooth',55,110,.22,1.5,0,.3);noise('lowpass',3000,90,.8,.5,1.1);for(const f of[220,277,330,440])tone('triangle',f,f*1.5,.07,1.4,.1,.5)},
+    ultWing(){noise('bandpass',300,5200,1,.6,.8);tone('sine',130,30,.6,.8);for(const f of[523,659,784,1047])tone('triangle',f,f,.08,.9,.03)},
+    ultSlash(i){noise('bandpass',900+i*200,9000,1.6,.7,.16);noise('highpass',7000,1500,.8,.35,.30,.04);tone('sawtooth',500+i*130,2600+i*200,.16,.13);tone('sine',150,36,.5,.32,.05)},
+    ultCharge(){tone('sawtooth',70,900,.24,.5,0,.05);tone('sine',300,3200,.12,.5,0,.1);noise('bandpass',400,7500,2,.3,.5,0,.1);for(let i=0;i<4;i++){tone('square',[880,1175,1397,1760][i],[880,1175,1397,1760][i],.05,.2,.06+i*.1);tone('sine',90+i*20,50,.3,.2,.06+i*.1)}},
+    ultBeam(){tone('sine',160,30,.8,.7);tone('sawtooth',96,72,.34,1.35);tone('sawtooth',145,108,.22,1.35);tone('square',48,40,.2,1.35);noise('lowpass',5200,1300,.7,.75,1.35);noise('bandpass',2600,3600,1.2,.3,1.3,.05)},
+    ultBoom(){tone('sine',190,20,1,2.2);tone('sine',95,18,.8,2.6,.05);noise('lowpass',7000,45,.6,1,2.4);noise('highpass',5200,900,.7,.45,.9);for(const f of[262,330,392,523,784])tone('triangle',f,f*.995,.08,2.2,.12,.05)},
     step(v){const k=Math.min(v/25,1);noise('lowpass',rnd(380,520)+k*260,90,.7,.07+k*.12,.07)},alarm(){tone('square',880,880,.09,.11);tone('square',620,620,.09,.13,.15)},ready(){tone('triangle',620,620,.14,.09);tone('triangle',990,990,.14,.16,.09)},deny(){tone('square',150,120,.09,.09)},
     radio(){for(let i=0;i<9;i++)noise('bandpass',rnd(1300,2800),rnd(1200,2600),3.2,rnd(.1,.34),rnd(.04,.2),i*.14+rnd(0,.07));tone('square',1400,1400,.05,.05);tone('square',1050,1050,.05,.06,1.45)}
   };

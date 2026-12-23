@@ -75,7 +75,7 @@ const hook={use:()=>false,pick:()=>{}},talk=(node,at)=>{ // at = จุดที
   if(!at&&near){const d=Math.hypot(P.pos.x-near.x,P.pos.z-near.z),m=4.6;if(d<m){const a=d>.3?Math.atan2(P.pos.x-near.x,P.pos.z-near.z):P.yaw+Math.PI;P.pos.x=near.x+Math.sin(a)*m;P.pos.z=near.z+Math.cos(a)*m;P.yaw=a+Math.PI}}
   say(node,true);open(dlg);document.body.classList.add('talk')};
 function use(){
-  if(!running||ui.modal||!near||cutting()||P.down>0)return;
+  if(!running||ui.modal||!near||P.ult||cutting()||P.down>0)return;
   if(hook.use(near.id))return;
   if(near.id==='term')terminal();else if(near.id==='arena')arenaMenu();else talk(near.id);
 }
@@ -86,7 +86,7 @@ function stepInteract(dt,t){
   for(const q of points){if(!q.G)continue;const nr=Math.hypot(P.pos.x-q.x,P.pos.z-q.z),tk=!dlg.hidden;q.G.children[0].visible=nr>13&&!tk;q.ic.visible=!tk;q.ic.scale.setScalar(Math.min(3.4,1.5+nr*.12));q.ic.position.y=8.5+Math.sin(t*2+q.x)*.5;if(q.G.userData.core)q.G.userData.core.rotation.y=t}
   if(ui.modal&&(P.down>0||cutting()))close();
   near=null;let nd=64;for(const q of points){const d=(P.pos.x-q.x)**2+(P.pos.z-q.z)**2;if(d<nd&&Math.abs(P.pos.y-q.y)<8){nd=d;near=q}}
-  const show=running&&!!near&&!ui.modal&&!cutting()&&P.down<=0;btn.hidden=!show;if(show&&btn.dataset.id!==near.id){btn.dataset.id=near.id;btn.innerHTML='[INTERACT]<small>'+near.label+'</small>'}
+  const show=running&&!P.ult&&!!near&&!ui.modal&&!cutting()&&P.down<=0;btn.hidden=!show;if(show&&btn.dataset.id!==near.id){btn.dataset.id=near.id;btn.innerHTML='[INTERACT]<small>'+near.label+'</small>'}
   stepTalk(dt);
 }
 

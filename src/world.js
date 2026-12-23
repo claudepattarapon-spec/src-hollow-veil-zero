@@ -114,6 +114,7 @@ sea.position.y=CFG.sea;sea.renderOrder=8;sea.frustumCulled=false;scene.add(sea);
 }
 // ไล่เฉดสามช่วง: สถาบันสว่าง → ฟ้าหม่น (ลานประลอง) → The Veil มืด
 const MOOD=[[0x8cc0ea,0x1c5fb4],[0x86a3b6,0x213b4e],[0x2b3658,0x0a0f22]].map(([a,b])=>({a:raw(a),b:raw(b),f:new T.Color(a)})),DENS=[.0010,.0013,.0024];
+const DARK=[raw(0x141c3c),raw(0x03050e),new T.Color(0x0b1024)];
 const RED=[raw(0xc4685a),raw(0x4a1a2c),new T.Color(0xb06a62),new T.Color(.05,.004,.004)];
 const lamps=scene.children.filter(q=>q.isLight).map(q=>[q,q.intensity]),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 function tintSky(x,z){
@@ -123,7 +124,8 @@ function tintSky(x,z){
   scene.fog.density=DENS[0]+(DENS[1]-DENS[0])*k+(DENS[2]-DENS[1])*v;skyU.k.value=v;skyU.k2=k*.5;sea.position.x=x;sea.position.z=z;skyU.g.value.set(-x,0,-z).normalize();
   const al=mood.alert;if(al>0){skyU.a.value.lerp(RED[0],al*.72*(1-v));skyU.b.value.lerp(RED[1],al*.75*(1-v));scene.fog.color.lerp(RED[2],al*.6*(1-v))} // ไซเรน: ท้องฟ้าแดงฉุกเฉิน
   if(mood.vault){scene.fog.color.setRGB(.012,.02,.035).lerp(RED[3],mood.vred*.8);scene.fog.density=.0085;skyU.k.value=1}
-  for(const[l,i]of lamps)l.intensity=mood.vault?(l.isHemisphereLight?i*(.35+.75*mood.lit):0):i*(1-.5*v)*(1-.12*k)*(1-.3*al*(1-v));
+  skyU.kE=skyU.k.value;const dk=mood.dark;if(dk>0){skyU.a.value.lerp(DARK[0],dk*.93);skyU.b.value.lerp(DARK[1],dk*.95);scene.fog.color.lerp(DARK[2],dk*.92);skyU.k.value=Math.max(skyU.k.value,dk)} // ท่าไม้ตาย: ท้องฟ้ามืดลงชั่วคราว
+  for(const[l,i]of lamps)l.intensity=(1-.78*dk)*(mood.vault?(l.isHemisphereLight?i*(.35+.75*mood.lit):0):i*(1-.5*v)*(1-.12*k)*(1-.3*al*(1-v)));
 }
 
 let rune,stoneMat;

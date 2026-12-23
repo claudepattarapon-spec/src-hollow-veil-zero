@@ -74,6 +74,10 @@ function target(c){
     else if(c.kind===2){ // หมุนตัวฟันหนัก: แขนเหยียดกวาดรอบตัว (ลำตัวหมุนใน index.js)
       const w=ss(p,0,.16);dirA(2,lerp(-.5,-1,w),lerp(.5,-.06,w),lerp(-.8,.35,w));dirA(3,lerp(-.3,-1,w),lerp(.6,-.08,w),lerp(-.7,.30,w));dirA(0,.9,-.2,-.3);dirA(1,.9,-.1,.1);tg[36]=.22;tg[37]=-.25;dirA(4,.35,-.85,.4);dirA(5,.3,-.8,-.5);dirA(6,-.4,-.9,-.2);dirA(7,-.35,-.8,-.55)}
     else{const a=lerp(-2.0,1.35,k),x=Math.sin(a),z=Math.cos(a);dirA(2,x,-.05,z);dirA(3,x*.95,-.12,z);tg[37]=lerp(-.8,.7,k);tg[34]+=lerp(-.25,.22,k)}}
+  if(S.up){rate=S.up=='dash'?40:14;tg[25]=0;tg[43]=1.4;
+    if(S.up=='spread'){dirA(0,.88,.30,.20);dirA(1,.80,.62,.10);dirA(2,-.88,.30,.20);dirA(3,-.80,.62,.10);dirA(4,.16,-.95,.12);dirA(5,.10,-.92,-.30);dirA(6,-.12,-.80,.42);dirA(7,-.10,-.90,-.36);tg[36]=-.20;tg[39]=-.18;tg[37]=0}
+    else if(S.up=='dash'){dirA(2,-.75,.05,.75);dirA(3,-.55,.05,.85);dirA(0,.6,-.4,-.7);dirA(1,.4,-.5,-.75);dirA(4,.08,-.9,-.4);dirA(5,.06,-.75,-.65);dirA(6,-.1,-.75,.5);dirA(7,-.08,-.9,-.4);tg[37]=.45;tg[30]=.25}
+    else{const y=Math.sin(S.upP),z=Math.cos(S.upP);dirA(0,.12,y-.05,z);dirA(1,-.02,y,z);dirA(2,-.75,-.35,-.25);dirA(3,-.35,-.55,.45);dirA(4,.22,-.88,.40);dirA(5,.16,-.92,-.30);dirA(6,-.30,-.90,-.25);dirA(7,-.22,-.80,-.55);tg[24]=0;tg[37]=-.35;tg[36]=.10;tg[42]=.2}}
   return rate}
 
 export {v1,cur,POSE,Q,target,tg,applyPose,swordCut,swordRest,v2,tipO,jetO,muzO};

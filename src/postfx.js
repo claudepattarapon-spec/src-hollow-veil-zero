@@ -66,7 +66,7 @@ function stepPost(dt){
   const u=speed.uniforms,on=running&&!calm&&!cutting(),k=tune.mblur,D=P.dashT>0||!!P.lunge||P.boostT>.3,v=P.vel.length();
   const s=on?clamp((v-14)/44,0,1):0;FX.speed=damp(FX.speed,s,s>FX.speed?6:4,dt);
   const p=on&&D?1:0;FX.dash=damp(FX.dash,p,p>FX.dash?26:5.5,dt);
-  u.uSpeedRatio.value=FX.speed;u.uDashPulse.value=FX.dash;u.uOver.value=on?pilot.S.od*(.35+.65*FX.speed):0;u.uBlur.value=k;
+  u.uSpeedRatio.value=FX.speed;u.uDashPulse.value=calm?0:Math.max(FX.dash,Math.min(1,pilot.S.ca*.85));u.uOver.value=on?pilot.S.od*(.35+.65*FX.speed):0;u.uBlur.value=k;
   const turn=on&&live&&dt>0,yr=turn?clamp(angD(py,view.yaw)/dt,-6,6):0,pt=turn?clamp((view.pitch-pp)/dt,-4,4):0;py=view.yaw;pp=view.pitch;live=on;
   u.uTurn.value.x=damp(u.uTurn.value.x,yr*.005,18,dt);u.uTurn.value.y=damp(u.uTurn.value.y,-pt*.005,18,dt);
   _a.copy(P.pos).setY(P.pos.y+3).project(cam);u.uFocus.value.set(clamp(_a.x*.5+.5,0,1),clamp(_a.y*.5+.5,0,1));u.uAspect.value=W/H;

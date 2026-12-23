@@ -7,6 +7,7 @@ import './suit.js';
 import './fx.js';
 import './audio.js';
 import './input.js';
+import {ultActive,stepUlt,stepUltFx,ultCam,ON,ult,ultGain} from './ultimate.js';
 import './combat.js';
 import './barrier.js';
 import './player.js';
@@ -59,10 +60,10 @@ import {act} from './input.js';
 function resize(){setSize(innerWidth,innerHeight);renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();uH.value=H*pr*.85;sizeFx()}
 addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 function step(rt){
-  const dt=rt*timeScale(rt);addTime(dt);uT.value=time;
+  const ua=ultActive(),pt=rt*timeScale(rt),dt=ua?pt*ON:pt;addTime(dt);uT.value=time;
   const cs=cutting();
-  beginLines();if(!cs){stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepMissiles(dt);stepHazards(dt);stepHex(dt)}stepCombatFx(dt,rt);
-  pose(dt);stepCam(dt,rt);if(cutting())cutCam();stepCine(rt);stepTalkCam(rt);stepParts(dt);stepFx(rt);
+  beginLines();if(!cs){ua?stepUlt(rt):stepPlayer(dt);for(const f of foes)stepFoe(f,dt);stepShots(dt);stepMissiles(dt);stepHazards(dt);stepHex(dt)}stepCombatFx(ua?rt:dt,rt);
+  pose(ua?rt:dt);stepCam(dt,rt);if(cutting())cutCam();ultCam();stepCine(rt);stepTalkCam(rt);stepParts(ua?rt:dt);stepFx(rt);stepUltFx(rt);
   flash.material.opacity=Math.max(flash.material.opacity-rt*12,0);
   seaPos.value.copy(P.pos);sky.position.copy(cam.position);tintSky(P.pos.x,P.pos.z);stepWorld(time);stepAcademy(time);stepInteract(rt,time);stepNPC(rt,time);stepIsles(dt);stepVault(rt,time);stepShards(time);pilot.brace.visible=unlock.brace;
   A.engine(running&&!cutting()&&P.down<=0&&P.hot<=0?clamp(Math.hypot(P.vel.x,P.vel.z)/60+(P.flying?.45:0),0,1):0,P.flying?1:0);
@@ -79,7 +80,7 @@ function loop(t){
 const gfxUI=()=>{for(const b of $('gfx').children)b.setAttribute('aria-pressed',b.dataset.g===gfxMode())};
 function applyGfx(m){setGfx(m);gfxUI();setPr(Math.min(devicePixelRatio||1,q().pr));renderer.setPixelRatio(pr);build();resetShadow();resize()}
 for(const b of $('gfx').children)b.addEventListener('click',()=>{if(b.dataset.g!==gfxMode())applyGfx(b.dataset.g)});gfxUI();
-const game=window.game={spawnBoss,boss,damage,bolts,FX,applyGfx,quest,chapter,freeRoam,STEPS,IX,travel,boosts,shards,mood,unlock,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
+const game=window.game={ult,ultGain,ultActive,spawnBoss,boss,damage,bolts,FX,applyGfx,quest,chapter,freeRoam,STEPS,IX,travel,boosts,shards,mood,unlock,spawnWave,clearFoes,use,points,ground,pilot,pressDeploy,pressOD,P,foes,orbs,view,inp,tune,CFG,step,act,hurt,setLock,pause:false,render:draw,info:renderer.info};
 
 /* ===== เริ่มเกม ===== */
 $('go').textContent='แตะเพื่อเริ่ม';

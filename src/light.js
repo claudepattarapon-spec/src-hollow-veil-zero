@@ -39,6 +39,6 @@ envS.add(new T.Mesh(new T.SphereGeometry(10,48,32),new T.ShaderMaterial({side:T.
    c+=mix(vec3(1.5,2.4,3.2),vec3(1.3,1.,3.),k)*st;                                                             // แผงไฟ rim ฝั่งตรงข้ามดวงอาทิตย์
    gl_FragColor=vec4(c*.40,1.);}`})));
 let env=null,envK=-9;
-function stepEnv(force){const k=skyU.k.value+skyU.k2+mood.alert*.7;if(!force&&Math.abs(k-envK)<.18)return;envK=k;const o=env;env=pm.fromScene(envS,.012,.1,40);scene.environment=env.texture;o?.dispose()}
+function stepEnv(force){const k=skyU.kE+skyU.k2+mood.alert*.7;if(!force&&Math.abs(k-envK)<.18)return;envK=k;const o=env;env=pm.fromScene(envS,.012,.1,40);scene.environment=env.texture;o?.dispose()}
 
 export {stepShadow,resetShadow,stepEnv};

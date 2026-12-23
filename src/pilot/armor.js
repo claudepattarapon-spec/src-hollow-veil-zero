@@ -7,7 +7,7 @@ import {mount} from './body.js';
 
 /* ───────── วัสดุ: main=ขาวมุก sub=แผงโคบอลต์ trim=ทอง (สลับสีได้ที่ Hangar) · vane=ครีบทองที่เรืองตอนบูสต์ ───────── */
 const std=(m,r,o={},p={})=>patch(new THREE.MeshStandardMaterial({metalness:m,roughness:r,...o}),{rim:.4,dis:true,...p});
-const M={main:std(.15,.25,{},{rim:.55}),sub:std(.35,.3),trim:std(.6,.28),vane:std(.6,.28,{emissive:'#000000'}),gear:std(.8,.34,{color:'#232932'}),glow:patch(new THREE.MeshBasicMaterial(),{dis:true}),
+const M={main:std(.15,.25,{},{rim:.55}),sub:std(.35,.3),trim:std(.6,.28),vane:std(.6,.28,{emissive:'#000000'}),gear:std(.8,.34,{color:'#232932'}),glow:patch(new THREE.MeshBasicMaterial(),{dis:true}),psy:patch(new THREE.MeshBasicMaterial(),{dis:true,body:'diffuseColor.rgb*=.45+1.5*pow(.5+.5*sin(vB.y*19.+vB.x*15.-uT*5.5),8.);'}),
  lamp:new THREE.MeshBasicMaterial(),brace:new THREE.MeshBasicMaterial(),band:patch(new THREE.MeshStandardMaterial({color:'#eef1f6',metalness:.15,roughness:.28}),{rim:.4}),
  mech:patch(new THREE.MeshStandardMaterial({color:'#1b2129',metalness:.8,roughness:.32}),{rim:.6})};
 const glove=patch(new THREE.MeshStandardMaterial({color:'#1d243b',roughness:.5,metalness:.15}),{rim:.4});
@@ -39,6 +39,8 @@ const chM=addM(),ch=[];for(let i=0;i<4;i++){const g=[torus(.07+i*.028,.0011,5,60
 
 /* ───────── เกราะ IS: แยกเป็นชิ้น ───────── */
 const pieces=[],P={};
+/* รอยต่อ Psycho-Frame: ร่องเหล็กเข้ม (gear) + เส้นแสงด้านใน (psy) เดินหักมุมตามผิวเกราะ */
+const zig=(a,b,n=3)=>k=>a+(b-a)*k+.10*(Math.abs(((k*n)%1)-.5)*2-.5),PSY=(R,L)=>L.map(o=>plate(R,{n:44,seg:3,w:.022,...o})),SEAM=(R,L)=>L.map(o=>plate(R,{n:44,seg:3,...o,w:(o.w||.022)*2.7,off:o.off-.0018}));
 function piece(name,par,parts,o){const g=new THREE.Group();g.name=name;par.add(g);for(const k in parts)if(parts[k].length)add(g,merge(parts[k]),M[k],k!='glow');
  const p={name,g,par,home:V(...(o.at||[0,0,0])),ex:V(...o.ex),from:V(...(o.from||o.ex)).multiplyScalar(o.from?1:3.4),t:o.t,fly:0,spin:o.spin??.9,lock:0,anc:V(...(o.anc||[0,0,0]))};pieces.push(p);P[name]=p;return p}
 function pair(name,mn,parts,o,ts){for(const[s,n]of[[1,'L'],[-1,'R']]){const q={};for(const k in parts)q[k]=parts[k].map(g=>{strip(g);return s>0?g.clone():mir(g)});const f=a=>a&&[a[0]*s,a[1],a[2]];piece(name+n,mount[mn]||mount[mn+n],q,{...o,ex:f(o.ex),from:f(o.from),anc:f(o.anc),at:f(o.at),t:ts[s>0?0:1]})}}
@@ -50,7 +52,7 @@ const HX=(r,h)=>lathe([[0,h],[r*.8,h],[r,h*.55],[r,-h*.4],[0,-h*.4]],6);
 { // ลำตัว: เกราะซี่โครงเปิดร่อง V กรมท่ากลางอก + แกนหกเหลี่ยม
  const T=[[1.075,.090,.080],[1.13,.098,.086],[1.20,.112,.096],[1.27,.127,.104],[1.33,.136,.108],[1.385,.140,.103],[1.425,.128,.092]].reverse().map(([y,a,b])=>[-y,0,.004,a+.006,b+.006]);
  const at=(c0,c1)=>k=>c0+(c1-c0)*k,both=(o,h)=>[plate(T,{ax:'y',...o}),plate(T,{ax:'y',...o,at:typeof o.at=='function'?k=>-o.at(k):-o.at})];
- piece('chest',mount.chest,{main:[...both({t0:.20,t1:.60,at:at(1.02,.62),w:at(.46,.56),off:.016}),...both({t0:.56,t1:.98,at:at(.60,.36),w:at(.50,.34),off:.010})],
+ piece('chest',mount.chest,{psy:PSY(T,[1,-1].flatMap(s=>[{ax:'y',t0:.12,t1:.94,at:zig(s*1.60,s*1.42),off:.018},{ax:'y',t0:.22,t1:.62,at:zig(s*.86,s*.52,2),off:.0205}])),gear:SEAM(T,[1,-1].flatMap(s=>[{ax:'y',t0:.12,t1:.94,at:zig(s*1.60,s*1.42),off:.018},{ax:'y',t0:.22,t1:.62,at:zig(s*.86,s*.52,2),off:.0205}])),main:[...both({t0:.20,t1:.60,at:at(1.02,.62),w:at(.46,.56),off:.016}),...both({t0:.56,t1:.98,at:at(.60,.36),w:at(.50,.34),off:.010})],
   sub:[...both({t0:.60,t1:.86,at:at(1.28,1.2),w:lancet(.26),off:.013,n:14})],trim:[...both({t0:.24,t1:.60,at:at(.50,.06),w:.028,off:.020,seg:3})],
   glow:[...both({t0:.66,t1:.92,at:at(.66,.42),w:.022,off:.0125,seg:2,n:10})]},{ex:[0,.05,.34],t:2.95,anc:[0,1.3,.1]});
  const c=[0,1.232,.112];
@@ -65,7 +67,7 @@ const HX=(r,h)=>lathe([[0,h],[r*.8,h],[r,h*.55],[r,-h*.4],[0,-h*.4]],6);
 
 { // แขนขวา: ปลอกแขนเพรียว แถบโคบอลต์เฉียง
  const r=[[-.035,.004,-.004,.040,.046],[.0,.004,-.002,.053,.057],[.05,.004,0,.056,.060],[.13,.002,0,.049,.053],[.205,0,0,.041,.045],[.245,0,0,.040,.043]];
- side('gaunt','fa','R',{main:[loft(r,{ax:'y',n:26,seg:26,e:.92}),plate(r,{ax:'y',t0:.10,t1:.62,at:PI/2,w:lancet(.62),off:.007})],sub:[plate(r,{ax:'y',t0:.30,t1:.86,at:k=>.35+2.3*k,w:.24,off:.0085})],
+ side('gaunt','fa','R',{psy:PSY(r,[{ax:'y',t0:.10,t1:.86,at:zig(2.7,2.3),off:.009,w:.03},{ax:'y',t0:.10,t1:.60,at:zig(.55,.35,2),off:.0092,w:.03}]),gear:SEAM(r,[{ax:'y',t0:.10,t1:.86,at:zig(2.7,2.3),off:.009,w:.03},{ax:'y',t0:.10,t1:.60,at:zig(.55,.35,2),off:.0092,w:.03}]),main:[loft(r,{ax:'y',n:26,seg:26,e:.92}),plate(r,{ax:'y',t0:.10,t1:.62,at:PI/2,w:lancet(.62),off:.007})],sub:[plate(r,{ax:'y',t0:.30,t1:.86,at:k=>.35+2.3*k,w:.24,off:.0085})],
   trim:[plate(r,{ax:'y',t0:.90,t1:.99,at:PI/2,w:1.5,off:.006,n:5,seg:16})],glow:[plate(r,{ax:'y',t0:.33,t1:.89,at:k=>.66+2.3*k,w:.035,off:.009,seg:2})]},{ex:[.19,.02,0],anc:[.03,-.1,0]},3.32);
  side('elbow','fa','R',{main:[aim(loft([[0,0,0,.022,.016],[.05,.002,.004,.030,.020],[.13,.004,0,.018,.012],[.20,.01,-.01,.001,.001]],{n:14,seg:16}),[.048,-.05,-.018],[.075,.145,-.060],[1,0,.2])]},{ex:[.14,.16,-.15],anc:[.04,0,-.03]},3.44);
  const h=[[.0,.002,.002,.028,.040],[.03,.004,.002,.031,.047],[.07,.004,.002,.030,.047],[.105,.002,.002,.023,.042]];
@@ -73,13 +75,13 @@ const HX=(r,h)=>lathe([[0,h],[r*.8,h],[r,h*.55],[r,-h*.4],[0,-h*.4]],6);
 
  // แขนซ้าย: ปืนใหญ่ติดโล่ซุ้มแหลม ใหญ่และยาวเลยมือ
  const g=[[-.075,.020,-.006,.040,.052],[-.03,.028,-.004,.070,.082],[.05,.034,0,.086,.098],[.16,.036,0,.088,.102],[.27,.034,0,.074,.088],[.345,.030,0,.060,.072],[.365,.028,0,.050,.060]];
- side('gaunt','fa','L',{main:[loft(g,{ax:'y',n:30,seg:30,e:.88}),plate(g,{ax:'y',t0:.12,t1:.74,at:.0,w:.52,off:.009}),plate(g,{ax:'y',t0:.12,t1:.74,at:PI,w:.52,off:.009})],sub:[plate(g,{ax:'y',t0:.80,t1:.97,at:PI/2,w:3.1,off:.004,n:7,seg:30})],
+ side('gaunt','fa','L',{psy:PSY(g,[1,-1].map(s=>({ax:'y',t0:.14,t1:.78,at:zig(PI/2+s*1.02,PI/2+s*1.28),off:.0105}))),gear:SEAM(g,[1,-1].map(s=>({ax:'y',t0:.14,t1:.78,at:zig(PI/2+s*1.02,PI/2+s*1.28),off:.0105}))),main:[loft(g,{ax:'y',n:30,seg:30,e:.88}),plate(g,{ax:'y',t0:.12,t1:.74,at:.0,w:.52,off:.009}),plate(g,{ax:'y',t0:.12,t1:.74,at:PI,w:.52,off:.009})],sub:[plate(g,{ax:'y',t0:.80,t1:.97,at:PI/2,w:3.1,off:.004,n:7,seg:30})],
   trim:[xf(HX(.020,.012),[.092,-.300,.052],[0,0,-1.35]),xf(HX(.020,.012),[.092,-.300,-.052],[0,0,-1.35])],glow:[plate(g,{ax:'y',t0:.2,t1:.72,at:.70,w:.03,off:.006,seg:2}),plate(g,{ax:'y',t0:.2,t1:.72,at:PI-.70,w:.03,off:.006,seg:2})]},{ex:[.24,.02,0],anc:[.05,-.1,0]},3.62);
  const sh=[[-.20,.118,0,.006,.004],[-.12,.128,0,.017,.046],[.0,.138,0,.022,.082],[.18,.140,0,.023,.092],[.36,.128,0,.019,.076],[.50,.108,0,.013,.044],[.60,.090,0,.004,.004]]; // โล่
- side('shield','fa','L',{main:[loft(sh,{ax:'y',n:34,seg:26,e:1.12})],sub:[plate(sh,{ax:'y',e:1.12,t0:.34,t1:.92,at:PI/2,w:k=>lancet(.80)(k),off:.005})],trim:[plate(sh,{ax:'y',e:1.12,t0:.12,t1:.36,at:PI/2,w:lancet(.62,true),off:.006,n:14})],
+ side('shield','fa','L',{psy:PSY(sh,[1,-1].map(s=>({ax:'y',e:1.12,t0:.16,t1:.90,at:k=>PI/2+s*(1.12-.25*k),off:.0045,w:.05}))),gear:SEAM(sh,[1,-1].map(s=>({ax:'y',e:1.12,t0:.16,t1:.90,at:k=>PI/2+s*(1.12-.25*k),off:.0045,w:.05}))),main:[loft(sh,{ax:'y',n:34,seg:26,e:1.12})],sub:[plate(sh,{ax:'y',e:1.12,t0:.34,t1:.92,at:PI/2,w:k=>lancet(.80)(k),off:.005})],trim:[plate(sh,{ax:'y',e:1.12,t0:.12,t1:.36,at:PI/2,w:lancet(.62,true),off:.006,n:14})],
   glow:[plate(sh,{ax:'y',e:1.12,t0:.42,t1:.80,at:PI/2,w:.09,off:.0075,seg:2})]},{ex:[.34,.05,0],anc:[.13,-.15,0]},3.74);
  const barrel=lathe([[.020,.0],[.034,.0],[.036,-.03],[.029,-.05],[.029,-.15],[.036,-.165],[.036,-.205],[.030,-.215],[.021,-.215],[.019,-.18]],20);
- side('cannon','fa','L',{sub:[xf(barrel,[.040,-.345,0]),...[1,-1].map(s=>aim(loft([[0,0,0,.020,.013],[.07,.008,0,.022,.014],[.17,.006,0,.014,.010],[.255,-.010,0,.001,.001]],{n:16,seg:14}),[.050,-.340,s*.052],[.042,-.590,s*.030],[0,0,s]))],
+ side('cannon','fa','L',{sub:[xf(barrel,[.040,-.345,0])],
   gear:[xf(lathe([[0,0],[.045,0],[.050,-.012],[.040,-.03],[0,-.03]],24),[.036,-.338,0]),...[-.42,-.45,-.48].map(y=>xf(torus(.031,.004,6,20),[.040,y,0],[PI/2,0,0]))],glow:[xf(lathe([[0,0],[.019,0],[.019,-.004],[0,-.004]],18),[.040,-.545,0])]},{ex:[.10,-.24,0],anc:[.04,-.42,0]},3.78);
  side('hand','ha','L',{sub:[plate(h,{ax:'y',t0:0,t1:1,at:PI/2,w:1.25,off:.004,seg:16})]},{ex:[.13,-.03,0],anc:[.01,-.05,0]},3.50)}
 
@@ -97,12 +99,12 @@ const HX=(r,h)=>lathe([[0,h],[r*.8,h],[r,h*.55],[r,-h*.4],[0,-h*.4]],6);
 const JETX=[.034,-.034];
 { // ขายักษ์ทรงระฆังหลายชั้น เริ่มกลางต้นขา
  const th=[[.165,.004,.002,.074,.080],[.185,.006,.002,.088,.094],[.25,.010,.002,.096,.101],[.33,.011,0,.095,.100],[.385,.010,-.002,.084,.090],[.40,.010,-.002,.074,.080]];
- pair('thigh','th',{main:[loft(th,{ax:'y',n:26,seg:32,e:.9}),plate(th,{ax:'y',e:.9,t0:.10,t1:.84,at:.15,w:lancet(.60,true),off:.009}),plate(th,{ax:'y',e:.9,t0:.2,t1:.8,at:PI,w:.5,off:.008})],trim:[plate(th,{ax:'y',e:.9,t0:.22,t1:.30,at:PI/2,w:.7,off:.007,n:5})],
+ pair('thigh','th',{psy:PSY(th,[{ax:'y',e:.9,t0:.12,t1:.90,at:zig(1.42,1.18),off:.0085},{ax:'y',e:.9,t0:.12,t1:.90,at:zig(-1.42,-1.18),off:.0085}]),gear:SEAM(th,[{ax:'y',e:.9,t0:.12,t1:.90,at:zig(1.42,1.18),off:.0085},{ax:'y',e:.9,t0:.12,t1:.90,at:zig(-1.42,-1.18),off:.0085}]),main:[loft(th,{ax:'y',n:26,seg:32,e:.9}),plate(th,{ax:'y',e:.9,t0:.10,t1:.84,at:.15,w:lancet(.60,true),off:.009}),plate(th,{ax:'y',e:.9,t0:.2,t1:.8,at:PI,w:.5,off:.008})],trim:[plate(th,{ax:'y',e:.9,t0:.22,t1:.30,at:PI/2,w:.7,off:.007,n:5})],
   glow:[plate(th,{ax:'y',e:.9,t0:.36,t1:.76,at:1.02,w:.025,off:.006,seg:2})]},{ex:[.20,.05,.06],anc:[.05,-.28,.06]},[4.62,4.56]);
  const f=[[-.075,.006,.004,.066,.074],[-.05,.008,.004,.085,.093],[.02,.013,-.002,.100,.108],[.11,.017,-.012,.110,.122],[.20,.017,-.020,.112,.126],[.29,.014,-.014,.102,.113],[.355,.009,-.006,.089,.098],[.385,.006,-.002,.078,.086]];
- pair('shin','sh',{main:[loft(f,{ax:'y',n:40,seg:36,e:.88}),plate(f,{ax:'y',e:.88,t0:.42,t1:.97,at:.0,w:lancet(.66,true),off:.012}),plate(f,{ax:'y',e:.88,t0:.16,t1:.60,at:2.25,w:lancet(.44),off:.010})],
+ pair('shin','sh',{psy:PSY(f,[{ax:'y',e:.88,t0:.10,t1:.95,at:zig(1.02,.86,4),off:.0085},{ax:'y',e:.88,t0:.10,t1:.95,at:zig(-1.02,-.86,4),off:.0085},{ax:'y',e:.88,t0:.20,t1:.92,at:zig(-1.9,-1.7),off:.0085}]),gear:SEAM(f,[{ax:'y',e:.88,t0:.10,t1:.95,at:zig(1.02,.86,4),off:.0085},{ax:'y',e:.88,t0:.10,t1:.95,at:zig(-1.02,-.86,4),off:.0085},{ax:'y',e:.88,t0:.20,t1:.92,at:zig(-1.9,-1.7),off:.0085}]),main:[loft(f,{ax:'y',n:40,seg:36,e:.88}),plate(f,{ax:'y',e:.88,t0:.42,t1:.97,at:.0,w:lancet(.66,true),off:.012}),plate(f,{ax:'y',e:.88,t0:.16,t1:.60,at:2.25,w:lancet(.44),off:.010})],
   sub:[plate(f,{ax:'y',e:.88,t0:.02,t1:.50,at:0,w:lancet(.62),off:.020}),...[.34,.42,.50].map((t,i)=>plate(f,{ax:'y',e:.88,t0:t,t1:t+.045,at:1.36,w:.36-i*.05,off:.009,n:5}))],
-  trim:[plate(f,{ax:'y',e:.88,t0:.06,t1:.36,at:0,w:lancet(.16),off:.026,n:14,seg:6}),plate(f,{ax:'y',e:.88,t0:.80,t1:.86,at:1.35,w:.55,off:.008,n:5})],
+  trim:[aim(loft([[0,0,0,.020,.010],[.05,0,.004,.017,.010],[.15,0,0,.001,.001]],{n:10,seg:12,e:1.2}),[0,.010,.112],[0,.145,.165],[0,0,1]),plate(f,{ax:'y',e:.88,t0:.06,t1:.36,at:0,w:lancet(.16),off:.026,n:14,seg:6}),plate(f,{ax:'y',e:.88,t0:.80,t1:.86,at:1.35,w:.55,off:.008,n:5})],
   glow:[plate(f,{ax:'y',e:.88,t0:.60,t1:.94,at:.80,w:.022,off:.007,seg:2}),plate(f,{ax:'y',e:.88,t0:.60,t1:.94,at:-.80,w:.022,off:.007,seg:2}),...[.385,.465].map(t=>plate(f,{ax:'y',e:.88,t0:t+.004,t1:t+.026,at:1.36,w:.28,off:.004,n:4}))]},{ex:[0,.02,.25],anc:[0,-.2,.06]},[4.32,4.02]);
  // ท่อไอพ่นแนวตั้งหลังน่อง
  const pipe=x=>xf(lathe([[0,.13],[.012,.13],[.020,.115],[.023,.06],[.021,-.02],[.026,-.045],[.026,-.075],[.034,-.125],[.029,-.125],[.020,-.07],[0,-.06]],18),[x,-.235,-.142],[.10,0,0]);
@@ -123,21 +125,21 @@ const HUB=[.330,1.560,-.215],wings=[],LEN=[1.06,1.12,1.22],wingM=new THREE.Shade
 const POD=[
  ()=>{ // บน: แผ่นหนาปลายแหลมซ้อนสองชั้น
   const a=[[.05,0,0,.040,.036],[.14,.006,0,.092,.062],[.34,.022,-.004,.122,.070],[.58,.044,-.014,.094,.052],[.82,.078,-.030,.046,.026],[LEN[0],.120,-.046,.002,.002]],b=[[.20,.085,.0,.012,.016],[.32,.118,-.002,.040,.034],[.50,.142,-.010,.038,.028],[.74,.178,-.024,.002,.002]];
-  return{main:[loft(a,{n:34,seg:28,e:.95}),loft(b,{n:20,seg:18,e:1.05}),...[0,PI].map(z=>plate(a,{e:.95,t0:.10,t1:.80,at:z?PI-.30:.30,w:lancet(.42),off:.010}))],sub:[...[0,PI].map(z=>plate(a,{e:.95,t0:.22,t1:.74,at:z?PI+.62:-.62,w:lancet(.26),off:.007}))],
+  return{psy:PSY(a,[0,PI].flatMap(z=>[{e:.95,t0:.12,t1:.90,at:k=>z?PI-(.70-.55*k):.70-.55*k,off:.0125}])),gear:SEAM(a,[0,PI].flatMap(z=>[{e:.95,t0:.12,t1:.90,at:k=>z?PI-(.70-.55*k):.70-.55*k,off:.0125}])),main:[loft(a,{n:34,seg:28,e:.95}),loft(b,{n:20,seg:18,e:1.05}),...[0,PI].map(z=>plate(a,{e:.95,t0:.10,t1:.80,at:z?PI-.30:.30,w:lancet(.42),off:.010}))],sub:[...[0,PI].map(z=>plate(a,{e:.95,t0:.22,t1:.74,at:z?PI+.62:-.62,w:lancet(.26),off:.007}))],
    trim:[0,PI].map(z=>plate(a,{e:.95,t0:.30,t1:.66,at:z?PI+.16:-.16,w:.035,off:.012,seg:3})),glow:[plate(a,{e:.95,t0:.16,t1:.78,at:-PI/2,w:.05,off:.005,seg:3})],
    vane:[]}},
  ()=>{ // กลาง: กระเปาะไอพ่นเรียว ช่องลมเรือง ปลายคาดทอง
   const a=[[.05,0,0,.038,.036],[.14,0,0,.076,.068],[.32,-.002,-.004,.100,.090],[.56,-.010,-.012,.084,.076],[.80,-.024,-.022,.052,.046],[1.0,-.038,-.030,.026,.022],[LEN[1],-.046,-.034,.002,.002]];
   const k=[[.16,-.092,-.012,.028,.028],[.26,-.112,-.018,.046,.044],[.40,-.112,-.020,.044,.042],[.50,-.106,-.018,.032,.030]];
-  return{main:[loft(a,{n:36,seg:28,e:.95}),loft(k,{n:16,seg:20}),...[0,PI].map(z=>plate(a,{e:.95,t0:.08,t1:.56,at:z?PI-.42:.42,w:lancet(.52),off:.010}))],
+  return{psy:PSY(a,[0,PI].flatMap(z=>[{e:.95,t0:.08,t1:.50,at:k=>z?PI+(.62-.2*k):-.62+.2*k,off:.0085},{e:.95,t0:.68,t1:.78,at:z,off:.005,w:.5}])),main:[loft(a,{n:36,seg:28,e:.95}),loft(k,{n:16,seg:20}),...[0,PI].map(z=>plate(a,{e:.95,t0:.08,t1:.56,at:z?PI-.42:.42,w:lancet(.52),off:.010}))],
    sub:[...[.52,.58,.64].flatMap(t=>[0,PI].map(z=>plate(a,{e:.95,t0:t,t1:t+.032,at:z?PI-.05:.05,w:.62,off:.006,n:4}))),plate(a,{e:.95,t0:.10,t1:.50,at:PI/2,w:lancet(.34),off:.008})],
-   trim:[.80,.855].map(t=>plate(a,{e:.95,t0:t,t1:t+.024,at:0,w:PI*.99,off:.004,n:4,seg:26})),gear:[xf(lathe([[0,.02],[.026,.02],[.034,0],[.044,-.05],[.038,-.05],[.026,-.005],[0,0]],20),[.150,-.100,-.050],[.9,0,0])],
+   trim:[.80,.855].map(t=>plate(a,{e:.95,t0:t,t1:t+.024,at:0,w:PI*.99,off:.004,n:4,seg:26})),gear:[...SEAM(a,[0,PI].map(z=>({e:.95,t0:.08,t1:.50,at:k=>z?PI+(.62-.2*k):-.62+.2*k,off:.0085}))),xf(lathe([[0,.02],[.026,.02],[.034,0],[.044,-.05],[.038,-.05],[.026,-.005],[0,0]],20),[.150,-.100,-.050],[.9,0,0])],
    glow:[xf(torus(.036,.0035,6,24),[.150,-.128,-.086],[PI/2+.9,0,0]),...[.555,.615].flatMap(t=>[0,PI].map(z=>plate(a,{e:.95,t0:t,t1:t+.02,at:z?PI-.05:.05,w:.50,off:.0015,n:3})))],
    // ชุดครีบทองบน: แทรกระหว่างแฉกบน-กลาง
    vane:[0,1,2,3].map(i=>spike([.17+i*.022,.075+i*.008,-.02-i*.004],[.62-i*.035,.250+i*.085,-.045-i*.010],.0135,[0,0,1]))}},
  ()=>{ // ล่าง: แผงโค้งยาวถึงสะโพก ขอบในโคบอลต์หนา
   const a=[[.05,0,0,.038,.034],[.15,.006,-.006,.098,.054],[.36,.012,-.030,.138,.062],[.62,.012,-.052,.130,.056],[.88,.026,-.052,.088,.040],[1.08,.050,-.034,.036,.018],[LEN[2],.070,-.016,.002,.002]];
-  return{main:[loft(a,{n:38,seg:30,e:1.0}),...[0,PI].map(z=>plate(a,{t0:.10,t1:.86,at:z?PI-.46:.46,w:lancet(.44),off:.010}))],sub:[plate(a,{t0:.10,t1:.90,at:-PI/2,w:k=>lancet(1.02)(k),off:.009,seg:22})],
+  return{psy:PSY(a,[0,PI].flatMap(z=>[{t0:.12,t1:.92,at:k=>z?PI-(.82-.45*k):.82-.45*k,off:.0125}])),gear:SEAM(a,[0,PI].flatMap(z=>[{t0:.12,t1:.92,at:k=>z?PI-(.82-.45*k):.82-.45*k,off:.0125}])),main:[loft(a,{n:38,seg:30,e:1.0}),...[0,PI].map(z=>plate(a,{t0:.10,t1:.86,at:z?PI-.46:.46,w:lancet(.44),off:.010}))],sub:[plate(a,{t0:.10,t1:.90,at:-PI/2,w:k=>lancet(1.02)(k),off:.009,seg:22})],
    trim:[...[0,PI].flatMap(z=>[plate(a,{t0:.44,t1:.62,at:k=>z?PI-(.02-.34*k):.02-.34*k,w:.055,off:.013,seg:3,n:10}),plate(a,{t0:.62,t1:.72,at:k=>z?PI-(-.32+.62*k):-.32+.62*k,w:.055,off:.013,seg:3,n:8})])],
    glow:[plate(a,{t0:.18,t1:.80,at:-PI/2,w:.05,off:.0125,seg:3})],
    // ชุดครีบทองล่าง: แทรกระหว่างแฉกกลาง-ล่าง
@@ -157,10 +159,11 @@ for(const s of[1,-1])for(let i=0;i<3;i++){
 /* ดาบพลังงาน */
 const sword=piece('sword',mount.haR,{sub:[xf(lathe([[0,-.10],[.010,-.10],[.0125,-.09],[.0105,-.06],[.0105,.05],[.014,.062],[.017,.08],[0,.085]],14),[0,0,0],[0,0,-PI/2]),fin([[.07,-.014,.014,.022],[.14,-.02,.017,.018],[.34,-.010,.009,.012],[.52,-.001,.001,.002]])],trim:[aim(fin([[0,-.012,.012,.016],[.05,-.012,.010,.012],[.13,-.001,.001,.001]]),[.075,.006,0],[.0,.12,0]),aim(fin([[0,-.012,.012,.016],[.04,-.010,.010,.012],[.09,-.001,.001,.001]]),[.075,-.006,0],[.12,-.085,0]),xf(lathe([[.011,-.006],[.014,-.004],[.014,.004],[.011,.006]],14),[-.095,0,0],[0,0,PI/2])],glow:[xf(torus(.0125,.002,6,20),[.05,0,0],[0,PI/2,0])]},{at:[.027,-.103,0],ex:[.02,-.12,.10],t:6.55,spin:0,anc:[0,-.08,0]});
 sword.g.quaternion.copy(quat(V(0,-.22,1),V(1,0,0)));sword.rot=sword.g.quaternion.clone();
-const BL_R=[[.10,-.021,.019,.012],[.30,-.024,.021,.013],[.95,-.019,.017,.010],[1.18,-.012,.012,.007],[1.34,-.001,.001,.001]];
+// Zero Core Blade: ทรงคาตานะโค้งยาว ปลายตัดเฉียง มีเกลียวพลังงานหมุนรอบใบ
+const CUR=x=>.046*Math.max(0,(x-.1)/1.38)**2,BL_R=[[.10,-.017,.017,.013],[.35,-.018,.017,.013],[.75,-.018,.016,.012],[1.15,-.017,.015,.010],[1.36,-.014,.015,.008],[1.50,.012,.016,.001]].map(([x,a,b,t])=>[x,a+CUR(x),b+CUR(x),t]);
 const bladeM=new THREE.MeshBasicMaterial(),blade=new THREE.Group();sword.g.add(blade);add(blade,fin(BL_R,{n:26}),bladeM,false);
-const auraM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uG:U.glow,uT:U.time},vertexShader:'varying vec3 p,n,v;void main(){p=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 p,n,v;uniform vec3 uG;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);gl_FragColor=vec4(uG*f*(.24+.10*sin(p.x*50.-uT*30.)),1.);}'});
-const auraG=xf(new THREE.CylinderGeometry(.026,.034,1.26,18,12,true),[.72,0,0],[0,0,-PI/2]);{const p=auraG.attributes.position;for(let i=0;i<p.count;i++){const k=1-Math.pow(clamp((p.getX(i)-.1)/1.26),6);p.setY(i,p.getY(i)*1.15*k);p.setZ(i,p.getZ(i)*.75*k)}}
+const auraM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uG:U.glow,uT:U.time},vertexShader:'varying vec3 p,n,v;void main(){p=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 p,n,v;uniform vec3 uG;uniform float uT;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.);float c=max(0.,(p.x-.1)/1.38);float a=atan(p.z,p.y-.046*c*c),h=pow(.5+.5*sin(a*2.+p.x*26.-uT*26.),10.);gl_FragColor=vec4(uG*(f*(.22+.08*sin(p.x*50.-uT*30.))+h*.85)+vec3(.5)*h*h,1.);}'});
+const auraG=xf(new THREE.CylinderGeometry(.030,.036,1.44,20,22,true),[.82,0,0],[0,0,-PI/2]);{const p=auraG.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),k=1-Math.pow(clamp((x-.1)/1.44),7);p.setY(i,p.getY(i)*1.05*k+CUR(x));p.setZ(i,p.getZ(i)*.85*k)}}
 blade.add(new THREE.Mesh(auraG,auraM));
 
 /* เปลวไอพ่น */
@@ -176,6 +179,10 @@ const flames=[],fG=new THREE.CylinderGeometry(.024,.003,1,16,10,true).translate(
 function flame(par,p,rx,l,w=1){const m=new THREE.Mesh(fG,flameM);m.position.set(...p);m.rotation.x=rx;m.l=l;m.w=w;m.frustumCulled=false;par.add(m);flames.push(m)}
 for(const n of['L','R'])for(const x of JETX)flame(P['jet'+n].g,[(n=='L'?1:-1)*.014+x,-.352,-.168],.34,.46,1.25);
 for(const x of[.05,-.05])flame(P.back.g,[x,1.098,-.178],.5,.4,.8);
+// Vernier: หัวฉีดเสริมที่บ่าและหลังน่อง ติดเฉพาะตอนเร่ง
+const VN=lathe([[0,.018],[.010,.018],[.015,.008],[.022,-.022],[.018,-.022],[.010,0],[0,.004]],14);
+function vern(p,at,rx,l,w){add(p.g,xf(VN.clone(),at,[rx,0,0]),M.gear);const d=[at[0],at[1]-.022*Math.cos(rx),at[2]-.022*Math.sin(rx)];flame(p.g,d,rx,l,w);flames[flames.length-1].vn=1}
+for(const[s,n]of[[1,'L'],[-1,'R']]){vern(P['collar'+n],[s*.135,1.452,-.062],1.25,.34,.75);vern(P['collar'+n],[s*.185,1.462,-.070],1.05,.28,.6);for(const x of[.088,-.060])for(const y of[-.20,-.29])vern(P['jet'+n],[s*x,y,-.135],.75,.26,.62)}
 for(const w of wings)if(w.wing.jet)flame(w.g,[w.wing.s*w.wing.jet[0],w.wing.jet[1],w.wing.jet[2]],.9,.55,1.7);   // ไอพ่นท้ายกระเปาะปีก
 
 

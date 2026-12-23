@@ -17,6 +17,7 @@ import {slashArc,teleLine,makeShield,hexShatter,chargeGlow} from './combatfx.js'
 import {launch,clearMissiles,incoming} from './missiles.js';
 import {stepBoss,clearHazards,bossThreat} from './bossai.js';
 import {useEN} from './player.js';
+import {ultGain} from './ultimate.js';
 
 function taper(w,h,d,tx=1,tz=1,sz=0,sx=0){
   const g=new T.BoxGeometry(w,h,d),p=g.attributes.position;
@@ -58,7 +59,7 @@ function hurt(n,from){
   if(P.sh<=0){P.down=3;P.flying=false;P.lunge=null;P.dashT=0;setLock(null);A.boom();burst(chest(_a),26,C.hot,26,2.2,.8);for(const o of orbs)o.life=0;for(const b of bolts)b.life=0;clearMissiles()}
 }
 function justDodge(){
-  if(P.jdCd>0)return;P.jdCd=.6;bulletTime(.3);P.en=Math.min(100,P.en+40);P.hot=0;P.counterT=2;P.inv=Math.max(P.inv,.5);jdFlash();A.justDodge();chest(_a);sonicBoom(_a,P.dashDir,C.gold);burst(_a,26,C.gold,30,1.2,.6);
+  if(P.jdCd>0)return;P.jdCd=.6;ultGain(15);bulletTime(.3);P.en=Math.min(100,P.en+40);P.hot=0;P.counterT=2;P.inv=Math.max(P.inv,.5);jdFlash();A.justDodge();chest(_a);sonicBoom(_a,P.dashDir,C.gold);burst(_a,26,C.gold,30,1.2,.6);
 }
 const WIN=.25;
 /* มีการโจมตีที่จะถึงตัวภายใน 0.25 วิ ไหม (เรียกตอนกด DASH) */
@@ -99,6 +100,7 @@ for(const f of foes){f.hp=0;f.g.visible=false}
 /* o: melee, kind (สีตัวเลข), p (จุดโดน) */
 function damage(f,n,o={}){
   if(f.hp<=0)return;const at=o.p||f.pos;if(f.inv){dmgNum(at,'BLOCK','shield');f.shF=1;return}
+  if(!o.ult)ultGain(o.melee?4+n*.05:o.mis?2.2:.9);
   f.flash=1;flashHit();if(!o.melee)A.hit();
   if(f.sh>0){n=n*(o.melee?1.2:1);f.sh-=n;f.shF=1;dmgNum(at,Math.round(n),'shield');if(f.sh<=0){f.sh=0;f.stag=2.5;f.mode='';hexShatter(f.pos,f.boss?10:3.6,f.boss?80:34);A.shieldBreak();hitStop(.05);shake(.6);dmgNum(_e.copy(f.pos).setY(f.pos.y+(f.boss?9:3.5)),'BREAK','break');burst(f.pos,20,C.ice,40,1.4,.6)}return}
   if(f.stag>0)n*=1.5;n=Math.round(n);f.hp-=n;if(f.boss&&!f.rage&&f.hp<f.max*.5)f.hp=f.max*.5;dmgNum(at,n,o.kind==='crit'||f.stag>0?'crit':o.melee?'hit':'');

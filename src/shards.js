@@ -21,7 +21,7 @@ function reset(){got=0;try{localStorage.removeItem('hv-shards')}catch{}ui_()}
 ui_();
 function stepShards(t){
   for(const s of list){const on=!(got>>s.i&1);s.G.visible=on;if(!on)continue;s.G.position.y=s.p.y+Math.sin(t*1.6+s.i)*.35;s.G.children[0].rotation.y=t*1.2+s.i;
-    if(running&&!ui.modal&&!cutting()&&Math.hypot(P.pos.x-s.p.x,P.pos.y+2.4-s.p.y,P.pos.z-s.p.z)<(suited()?6.5:4.2)){got|=1<<s.i;try{localStorage.setItem('hv-shards',got)}catch{}ui_();A.sfx.ping();burst(s.p,30,C.ice,18,1.1,.8);
+    if(running&&!ui.modal&&!cutting()&&!P.ult&&Math.hypot(P.pos.x-s.p.x,P.pos.y+2.4-s.p.y,P.pos.z-s.p.z)<(suited()?6.5:4.2)){got|=1<<s.i;try{localStorage.setItem('hv-shards',got)}catch{}ui_();A.sfx.ping();burst(s.p,30,C.ice,18,1.1,.8);
       menu(`MEMORY SHARD ${count()}/8`,box=>{const h=document.createElement('p');h.className='lore';h.innerHTML='<b></b><br>';h.firstChild.textContent=LORE[s.i][0];h.append(LORE[s.i][1]);box.append(h)})}}}
 
 export {stepShards,list as shards,reset as resetShards,count};

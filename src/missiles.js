@@ -29,7 +29,7 @@ function stepMissiles(dt){
       if(tgt&&m.t>.16){d.subVectors(tgt,m.p);const l=d.length();d.normalize();const sp=e?Math.min(74,40+m.t*22):Math.min(170,60+m.t*120),turn=e?clamp(1.1+m.t*.9,0,2.3):2.5+m.t*9;
         side.set(Math.cos(m.t*9+m.seed),Math.sin(m.t*11+m.seed),Math.sin(m.t*7+m.seed*2)).multiplyScalar(clamp(l/40,0,1)*(e?.35:.55));d.add(side).normalize(); // ควงสว่านระหว่างทาง
         const c=_c.copy(m.v).normalize(),an=Math.acos(clamp(c.dot(d),-1,1)),k=an>1e-3?Math.min(1,turn*dt/an):1;c.lerp(d,k).normalize();m.v.copy(c).multiplyScalar(sp);
-        if(e){if(l<3.6){if(P.inv<=0)hurt(9,m.p);boom(m)}}else if(l<(m.f.boss?8:3.4)){damage(m.f,22,{p:m.p});boom(m)}}
+        if(e){if(l<3.6){if(P.inv<=0)hurt(9,m.p);boom(m)}}else if(l<(m.f.boss?8:3.4)){damage(m.f,22,{p:m.p,mis:true});boom(m)}}
       else m.v.multiplyScalar(Math.exp(-1.1*dt));
       if(m.on){m.p.addScaledVector(m.v,dt);if(m.t>(e?6:3.6)||(m.t>.3&&blocked(m.p)))boom(m);else if(Math.random()<.35)puff(m.p.x,m.p.y,m.p.z,rnd(-1,1),rnd(-1,1),rnd(-1,1),e?C.hot:C.ice,1.1,.4,.35)}}
     else m.fade-=dt*2.6;

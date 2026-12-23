@@ -15,6 +15,7 @@ import {hook,talk,menu,choice,close} from './interact.js';
 import {RADIO,ENDING} from './story.js';
 import {shatter,resetVault,setCrack,core,HOME,vaultState} from './vault.js';
 import {A} from './audio.js';
+import {cancelUlt} from './ultimate.js';
 import {burst,C,ribs,jets} from './fx.js';
 
 const KEY='hv-quest',ACTS=['ชีวิตไร้แกน','เสียงเรียกใต้ห้องนิรภัย','น่านฟ้าสีแดง','ความจริงหลังม่านหมอก','ผู้เฝ้าม่านหมอก'],EN=['THE UNBOUND','ECHO OF ZERO','FIRST DEPLOYMENT','INTO THE VEIL','THE VEIL WARDEN'];
@@ -67,7 +68,7 @@ function applyLocks(){const f=st.free,s=st.step;unlock.brace=f||s>IX.awaken;unlo
 function placeAt(sp){const[x,y,z,yaw]=SPOT[sp];mood.vault=x>2000?1:0;P.pos.set(x,y,z);P.vel.set(0,0,0);P.ground=true;P.flying=false;P.lock=null;P.lunge=null;P.dashT=P.boostT=0;P.down=0;P.sh=P.en=100;P.hot=0;P.yaw=view.yaw=yaw;view.pitch=-.05;camT.copy(P.pos);for(const r of[...ribs,...jets])r.reset(P.pos)}
 /* กระโดดไปขั้น i ทันที (โหลดเกม / เลือกองก์) */
 function start(i){
-  cancelCine();clearFoes();lines([]);stopRadio();cineT=-1;trans=null;$('fade').style.opacity=0;ui.modal=false;st.step=Math.min(i,STEPS.length);const s=STEPS[st.step];
+  cancelCine();cancelUlt();clearFoes();lines([]);stopRadio();cineT=-1;trans=null;$('fade').style.opacity=0;ui.modal=false;st.step=Math.min(i,STEPS.length);const s=STEPS[st.step];
   if(s?.id==='awaken'){start(IX.zero);return}
   mood.vred=st.step>=IX.awaken&&st.step<=IX.ascend?1:0;mood.lit=1;resetVault(st.free||st.step>IX.awaken);mood.alert=s?.alert||0;
   applyLocks();pilot.reset();placeAt(s?s.sp:'plaza');if(st.step>IX.deploy){pilot.deploy();pilot.skip()}modeUI();enter()}

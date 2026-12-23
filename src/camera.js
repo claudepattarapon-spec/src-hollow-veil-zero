@@ -11,7 +11,7 @@ import {tune} from './config.js';
 /* กล้องคัตซีน: ผสมจากกล้องเกมที่ stepCam คำนวณไว้ */
 const csP=V(),csT=V();
 function cutCam(){cam.updateMatrixWorld();csT.set(0,0,-12).applyMatrix4(cam.matrixWorld);csP.copy(cam.position);
-  const c=pilot.shot(csP,csT,W/H);cam.position.lerpVectors(csP,c.p,c.w);csT.lerp(c.t,c.w);cam.lookAt(csT);cam.fov=cam.fov+((H>W?46:38)-cam.fov)*c.w;cam.updateProjectionMatrix()}
+  const c=pilot.shot(csP,csT,W/H);cam.position.lerpVectors(csP,c.p,c.w);csT.lerp(c.t,c.w);cam.lookAt(csT);cam.fov=cam.fov+((c.fov||(H>W?46:38))-cam.fov)*c.w;cam.updateProjectionMatrix()}
 function stepFx(rt){const s=pilot.S;if(cutting()){view.shake=0;const k=s.shake*.06;if(!calm&&k>.001){cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k)}}
   $('flash').style.opacity=(calm?0:s.flash*.34).toFixed(3);$('flash').style.background='#'+pilot.glow.getHexString()}
 
