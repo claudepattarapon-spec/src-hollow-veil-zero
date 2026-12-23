@@ -20,7 +20,7 @@ const sky=new T.Mesh(new T.SphereGeometry(700,32,20),new T.ShaderMaterial({side:
    vec3 c=lin(mix(a,b,pow(h,.5)));c+=mix(vec3(.30,.26,.18),vec3(.02,.02,.07),k)*pow(1.-h,9.)*(.35+.65*pow(m,3.));     // ขอบฟ้าอุ่นฝั่งแดด
    float disc=smoothstep(.99915,.99945,m),day=1.-k;
    c+=vec3(1.,.84,.60)*(pow(m,420.)*1.5+pow(m,48.)*.34+pow(m,7.)*.13)*(1.-k*.85);                                         // รัศมีแสง
-   c+=vec3(.9,.95,1.)*exp(-pow((acos(min(m,1.))-.38)/.012,2.))*.05*day;                                                     // วงทรงกลด
+   c+=vec3(.9,.95,1.)*exp(-pow((acos(clamp(m,0.,1.))-.38)/.012,2.))*.05*day;                                                     // วงทรงกลด
    if(h>.008){vec2 p=n.xz/(h+.14)*1.15+vec2(t*.007,t*.0035);float w=fb(p),w2=fb(p+normalize(s.xz)*.22/(h+.3));
     float cl=smoothstep(.44,.66,w)*smoothstep(.01,.16,h),lit=clamp((w-w2)*3.2+.62,0.,1.);
     vec3 cc=mix(mix(vec3(.34,.45,.62),vec3(.74,.73,.71),lit),mix(vec3(.010,.012,.035),vec3(.055,.06,.12),lit),k);
@@ -61,7 +61,7 @@ const sea=new T.Mesh(seaG,new T.ShaderMaterial({side:T.DoubleSide,
    vec3 W=waves(p);vec2 g=W.yz;float e=.22+D*.004,f0=fb(p*.42);
    g+=vec2(fb((p+vec2(e,0.))*.42)-f0,fb((p+vec2(0.,e))*.42)-f0)/e*mix(.25,.62,near);
    vec3 n=normalize(vec3(-g.x,1.,-g.y));n=normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,650.,D)*.72));
-   vec3 v=normalize(cameraPosition-w);float nv=max(dot(n,v),0.),F=.02+.98*pow(1.-nv,5.);F=min(F,mix(.62,.86,near));
+   vec3 v=normalize(cameraPosition-w);float nv=max(dot(n,v),0.),F=.02+.98*pow(max(0.,1.-nv),5.);F=min(F,mix(.62,.86,near));
    vec3 r=reflect(-v,n);r.y=abs(r.y);
    vec3 sk=lin(mix(a,b,pow(r.y,.5)));float cl=smoothstep(.46,.72,ns(r.xz/(r.y+.2)*1.4+t*.01));sk=mix(sk,mix(vec3(.75,.78,.82),vec3(.03,.035,.07),k),cl*.5);
    vec3 deep=mix(vec3(.004,.050,.095),vec3(.002,.006,.018),dk),sss=mix(vec3(.02,.30,.34),vec3(.02,.04,.12),dk);

@@ -28,5 +28,5 @@ const {x:X,z:Z,y:Y,r:R}=BOSS,sea=CFG.sea;
   inst(erode(new T.CylinderGeometry(3.6,4.6,38,12,8),.12,.1),stoneMat,col);inst(erode(new T.CylinderGeometry(.8,1.1,1,12,12),.16,.14),stoneMat,tower);inst(erode(new T.ConeGeometry(1,1,8,6),.14,.1),stoneMat,spike);
   inst(new T.BoxGeometry(1,1,1),stoneMat,slab);
   // ลำแสงม่วงลอดหน้าต่างกุหลาบ
-  inst(new T.CylinderGeometry(5,15,70,20,1,true),light(`c=vec3(.30,.20,.95)*pow(u.y,1.5)*(.14+.07*sin(u.x*50.+t*.4));`),[0,1,2].map(i=>mx(X+(i-1)*9,sea+30,Z-R-50-i*36,0,1,1,1,.35)));
+  inst(new T.CylinderGeometry(5,15,70,20,1,true),light(`c=vec3(.30,.20,.95)*pow(max(u.y,0.),1.5)*(.14+.07*sin(u.x*50.+t*.4));`),[0,1,2].map(i=>mx(X+(i-1)*9,sea+30,Z-R-50-i*36,0,1,1,1,.35)));
 }

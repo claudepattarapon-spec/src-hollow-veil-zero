@@ -37,12 +37,20 @@ const SpeedShader={
    c*=1.-smoothstep(.55,1.15,r)*(.24+uDashPulse*.14);                                // vignette
    gl_FragColor=vec4(c,1.);}`};
 
+/* กันพิกเซลเสีย: NaN/Infinity แม้จุดเดียวจะถูก bloom กระจายจนขาวทั้งจอ จึงตรวจบิตเลขชี้กำลังโดยตรง (GPU มือถือบางรุ่นตัด isnan ทิ้ง) */
+const CleanShader={uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`precision highp float;precision highp int;varying vec2 v;uniform highp sampler2D tDiffuse;
+  bool bad(vec3 c){uvec3 e=floatBitsToUint(c)&uvec3(0x7f800000u);return e.x==0x7f800000u||e.y==0x7f800000u||e.z==0x7f800000u;}
+  void main(){vec3 c=texture2D(tDiffuse,v).rgb;
+   if(bad(c)){vec2 p=2./vec2(textureSize(tDiffuse,0));vec3 s=vec3(0.);float n=0.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(p.x,0.):i==1?vec2(-p.x,0.):i==2?vec2(0.,p.y):vec2(0.,-p.y);vec3 q=texture2D(tDiffuse,v+o).rgb;if(!bad(q)){s+=q;n+=1.;}}c=n>0.?s/n:vec3(0.);}  // เติมด้วยสีข้างเคียง
+   gl_FragColor=vec4(clamp(c,0.,40.),1.);}`};
+
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
 let composer,bloom,speed;
 function build(){
   composer?.dispose();bloom?.dispose();speed?.dispose();
   const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:q().msaa});
-  composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,cam));
+  composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,cam));composer.addPass(new ShaderPass(CleanShader));
   bloom=new UnrealBloomPass(new T.Vector2(4,4),.55,.4,.85);bloom.highPassUniforms.smoothWidth.value=.55; // เข่านุ่ม: ผิวขาวกลางแดดไม่ระเบิดเป็นแสง
   composer.addPass(bloom);
   const old=speed?.uniforms;SpeedShader.defines.SAMPLES=q().blur;speed=new ShaderPass(SpeedShader);speed.uniforms.uTime=uT;if(old)for(const k of['uSpeedRatio','uDashPulse','uOver'])speed.uniforms[k].value=old[k].value;

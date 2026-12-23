@@ -29,7 +29,7 @@ const booms=Array.from({length:6},()=>{const m=new T.Mesh(new T.PlaneGeometry(2,
   vertexShader:'varying vec2 p;varying float nr;void main(){p=position.xy;vec4 m=modelViewMatrix*vec4(position,1.);nr=smoothstep(7.,24.,-(modelViewMatrix*vec4(0.,0.,0.,1.)).z);gl_Position=projectionMatrix*m;}',
   fragmentShader:`varying vec2 p;varying float nr;uniform float k;uniform vec3 c;float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}
    void main(){float r=length(p),a=atan(p.y,p.x);if(r>1.)discard;float w=mix(.12,.03,k),e=exp(-pow((r-.88)/w,2.)),i=smoothstep(.3,.88,r)*step(r,.9)*.05;
-   float s=.65+.35*sin(a*26.+h(vec2(floor(a*9.),1.))*6.);gl_FragColor=vec4((c*(e*s*.75+i)+vec3(1.)*pow(e,8.)*.22)*nr*pow(1.-k,1.3)*smoothstep(1.,.96,r),1.);}`}));
+   float s=.65+.35*sin(a*26.+h(vec2(floor(a*9.),1.))*6.);gl_FragColor=vec4((c*(e*s*.75+i)+vec3(1.)*pow(e,8.)*.22)*nr*pow(max(0.,1.-k),1.3)*smoothstep(1.,.96,r),1.);}`}));
   m.visible=false;m.frustumCulled=false;scene.add(m);return{m,k:1,d:0,r:1,sp:1}});
 let bi=0;
 function sonicBoom(p,dir,col=C.ice){[[0,15,2.6],[.07,9.5,3.1],[.13,5.5,3.6]].forEach(([d,r,sp],i)=>{const b=booms[bi++%6];b.k=0;b.d=d;b.r=r;b.sp=sp;b.m.position.copy(p).addScaledVector(dir,5-i*4);b.m.lookAt(_a.copy(b.m.position).add(dir));b.m.material.uniforms.c.value.copy(col)})}

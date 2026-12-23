@@ -3,6 +3,10 @@ import {T} from './three.js';
 import {$} from './core.js';
 import {q} from './gfx.js';
 
+/* flat shading ของ three ใช้ normalize(cross(dFdx,dFdy)) ซึ่งเป็น NaN เมื่อสามเหลี่ยมบางจนผลคูณเป็นศูนย์ จึงสำรองด้วยทิศมองกล้อง */
+T.ShaderChunk.normal_fragment_begin=T.ShaderChunk.normal_fragment_begin.replace('vec3 normal = normalize( cross( fdx, fdy ) );',
+  'vec3 normal = cross( fdx, fdy ); float nM = max( max( abs( normal.x ), abs( normal.y ) ), abs( normal.z ) ); normal = nM > 1e-18 ? normalize( normal / nM ) : normalize( vViewPosition );');
+
 /* ===== ฉาก ===== */
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 let pr=Math.min(devicePixelRatio||1,q().pr);

@@ -30,7 +30,7 @@ inst(new T.CylinderGeometry(1.7,1.7,30,24,1,true),light(`float s=pow(fract(u.y*3
 const glass=new T.Mesh(new T.CylinderGeometry(4,4,13,40,1,true),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{k:uC,crack:{value:0}},
   vertexShader:'varying vec3 n,v;varying vec2 u;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
   fragmentShader:`varying vec3 n,v;varying vec2 u;uniform vec3 k;uniform float crack;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}
-   void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.5);vec2 g=u*vec2(14.,8.),i=floor(g);float d=9.,e=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(float(x),float(y)),c=o+vec2(h(i+o),h(i+o+7.))-fract(g);float q=length(c);if(q<d){e=d;d=q;}else e=min(e,q);}
+   void main(){float f=pow(max(0.,1.-abs(dot(normalize(n),normalize(v)))),2.5);vec2 g=u*vec2(14.,8.),i=floor(g);float d=9.,e=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(float(x),float(y)),c=o+vec2(h(i+o),h(i+o+7.))-fract(g);float q=length(c);if(q<d){e=d;d=q;}else e=min(e,q);}
    float cr=smoothstep(.055,.0,e-d)*step(h(i+3.),crack*1.3)*crack;gl_FragColor=vec4(k*(f*.9+.06)+vec3(1.6)*cr,f*.5+.07+cr*.8);}`}));glass.position.set(X,8.9,CZ);scene.add(glass);
 /* Core Unit Zero-00 */
 const core=new T.Group(),cm=hdr(0x59c8ff,2.4),inner=new T.Mesh(new T.OctahedronGeometry(.9,0),cm);inner.scale.y=1.5;core.add(inner);

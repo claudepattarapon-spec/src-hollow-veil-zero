@@ -82,7 +82,7 @@ const TW={x:0,z:34},spin=[];
   for(const[y,r,h,tx,tz,v]of[[98,9,1.5,.18,.1,.16],[102,13,1.1,-.3,.16,-.11],[106,17.5,1.8,.12,-.26,.07],[60,12,1,0,0,-.08],[87.5,7.5,.8,0,0,.12]]){
     const tilt=new T.Group();tilt.position.set(x,y,z);tilt.rotation.set(tx,0,tz);const q=new T.Mesh(new T.CylinderGeometry(r,r,h,72,1,true),band);tilt.add(q);scene.add(tilt);spin.push([q,v])}
   const cr=new T.Mesh(new T.OctahedronGeometry(1.7,0),M.glass);cr.scale.y=2;cr.position.set(x,119.5,z);scene.add(cr);spin.push([cr,.5]);
-  const ray=new T.Mesh(new T.CylinderGeometry(1.1,1.1,170,12,1,true),light(`float e=pow(1.-u.y,1.6);c=vec3(.35,.8,1.)*e*(.42+.2*sin(u.y*60.-t*3.));`));ray.position.set(x,206,z);scene.add(ray)}
+  const ray=new T.Mesh(new T.CylinderGeometry(1.1,1.1,170,12,1,true),light(`float e=pow(max(0.,1.-u.y),1.6);c=vec3(.35,.8,1.)*e*(.42+.2*sin(u.y*60.-t*3.));`));ray.position.set(x,206,z);scene.add(ray)}
 
 /* เนินต่างระดับ + บันได (ขั้นละ 1.2 เดินขึ้นได้) */
 const TERR=[[-74,44,24,6],[72,48,24,4.8],[-62,-66,20,3.6],[-150,135,30,6],[150,125,30,4.8],[-120,-165,28,4.8],[165,-165,28,6]];
@@ -96,7 +96,7 @@ const winMat=c=>{const m=mat(c,.6,.1);m.onBeforeCompile=s=>{s.uniforms.uT=uT;
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 wP,wN;uniform float uT;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   if(abs(wN.y)<.5){vec2 g=vec2(abs(wN.x)>abs(wN.z)?wP.z:wP.x,wP.y)/vec2(2.6,3.2),f=fract(g),id=floor(g);
    float w=step(.22,f.x)*step(f.x,.78)*step(.28,f.y)*step(f.y,.74),n=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5);
-   float slab=smoothstep(.1,.04,abs(f.y-.03)),fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+   float slab=smoothstep(.1,.04,abs(f.y-.03)),fr=pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),3.);
    diffuseColor.rgb*=mix(1.,.28,w)*(1.+slab*.35);                     // กระจกเข้ม + แนวคานชั้น
    totalEmissiveRadiance+=w*mix(vec3(.02,.06,.11)+vec3(.16,.32,.45)*fr,n>.86?vec3(1.6,1.05,.5):vec3(.3,.78,1.15),step(.62,n));
    roughnessFactor=mix(roughnessFactor,.06,w);metalnessFactor=mix(metalnessFactor,.75,w);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.55,.66),w*.8);}`)}; // กระจกสะท้อน environment
@@ -201,7 +201,7 @@ let tipM;
   ring.position.set(cx,15,cz);scene.add(ring);spin.push([ring,-.14]);
   const core=new T.Group(),wire=(g,c)=>new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:c,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));
   core.add(wire(new T.OctahedronGeometry(2.6,0),0x8fe3ff),wire(new T.IcosahedronGeometry(4,1),0x2f7fa8));core.children[0].scale.y=1.5;core.position.set(cx,15,cz);scene.add(core);spin.push([core,.35]);
-  const cone=new T.Mesh(new T.CylinderGeometry(7.4,2.2,13,40,1,true),light(`c=vec3(.25,.7,1.)*pow(1.-u.y,2.)*(.1+.06*sin(u.x*62.8+t*.8));`));cone.position.set(cx,6.6,cz);scene.add(cone);
+  const cone=new T.Mesh(new T.CylinderGeometry(7.4,2.2,13,40,1,true),light(`c=vec3(.25,.7,1.)*pow(max(0.,1.-u.y),2.)*(.1+.06*sin(u.x*62.8+t*.8));`));cone.position.set(cx,6.6,cz);scene.add(cone);
   add(new T.CylinderGeometry(2.6,3,.16,24),M.dark,cx,.14,cz);add(new T.TorusGeometry(2.4,.09,5,40),M.glass,cx,.26,cz).rotation.x=Math.PI/2;
   // ป้ายบอกทาง (ด้านหน้าหันหาจุดเกิด)
   const panel=(x,z,ry,l1,l2,col)=>{const p=new T.Mesh(new T.PlaneGeometry(8.4,3.4),light(`${scan}float k=texture2D(m,u).r*float(gl_FrontFacing),e=step(.985,u.x)+step(u.x,.015)+step(.965,u.y)+step(u.y,.035);
